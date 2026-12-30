@@ -22,7 +22,16 @@ services:
       APP_ENV: production
       DATABASE_URL: postgresql+psycopg://truthlens:${POSTGRES_PASSWORD}@db:5432/truthlens
       REPORT_RETENTION_HOURS: ${REPORT_RETENTION_HOURS:-24}
-    command: ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+    command: ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --limit-concurrency 5 --timeout-keep-alive 5"]
+    mem_limit: 1g
+    cpus: 1.0
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=256m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     depends_on:
       db:
         condition: service_healthy
@@ -40,6 +49,15 @@ services:
       APP_ENV: production
       DATABASE_URL: postgresql+psycopg://truthlens:${POSTGRES_PASSWORD}@db:5432/truthlens
     command: ["sh", "-c", "while true; do python -m app.jobs.cleanup_reports; sleep 900; done"]
+    mem_limit: 256m
+    cpus: 0.25
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     depends_on:
       api:
         condition: service_healthy
