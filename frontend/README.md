@@ -4,6 +4,7 @@ Bengali-first, responsive React interface for image properties, C2PA provenance 
 
 ## Requirements
 - Node.js 20+
+- FFmpeg/FFprobe available on the backend PATH for audio/video technical inspection (the Docker image includes it)
 - TruthLens FastAPI backend running locally
 
 ## Run locally
