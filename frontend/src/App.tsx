@@ -38,8 +38,12 @@ type MediaInspection = {
   limitations: string[];
 };
 type MediaKind = "image" | "audio" | "video";
-type PrivateReport = { analysis_id: string; status: "REPORT_AVAILABLE" | "REPORT_CREATED"; created_at: string; expires_at: string; image: Inspection; provenance: Provenance; limitations: string[]; };
-type CreatedReport = PrivateReport & { access_token: string };
+type PrivateImageReport = { analysis_id: string; status: "REPORT_AVAILABLE" | "REPORT_CREATED"; created_at: string; expires_at: string; image: Inspection; provenance: Provenance; limitations: string[]; };
+type PrivateMediaReport = { analysis_id: string; status: "REPORT_AVAILABLE" | "REPORT_CREATED"; created_at: string; expires_at: string; media_type: "audio" | "video"; media: MediaInspection; limitations: string[]; };
+type PrivateReport = PrivateImageReport | PrivateMediaReport;
+type CreatedImageReport = PrivateImageReport & { access_token: string };
+type CreatedMediaReport = PrivateMediaReport & { access_token: string };
+type ReportKind = "image" | "media";
 type Language = "bn" | "en";
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1").replace(/\/$/, "");
 const MAX_BYTES: Record<MediaKind, number> = {
@@ -85,7 +89,7 @@ const copy = {
     tooLarge: "ফাইলের আকার নির্ধারিত সীমা অতিক্রম করেছে.",
     inspecting: "পরীক্ষা হচ্ছে…",
     provenanceAction: "Content Credentials পরীক্ষা করুন",
-    saveReport: "ব্যক্তিগত রিপোর্ট তৈরি করুন", savingReport: "রিপোর্ট তৈরি হচ্ছে…", reportTitle: "আপনার ব্যক্তিগত রিপোর্ট", reportId: "রিপোর্ট আইডি", reportToken: "গোপন অ্যাক্সেস টোকেন", copyToken: "টোকেন কপি করুন", openReport: "রিপোর্ট খুলুন", deleteReport: "রিপোর্ট মুছুন", reportSaved: "রিপোর্ট তৈরি হয়েছে। টোকেনটি নিরাপদে সংরক্ষণ করুন—পরে আর দেখানো হবে না।", reportExpired: "রিপোর্টের মেয়াদ শেষ বা অ্যাক্সেস টোকেন ভুল।", reportPrivacy: "মূল ছবি সংরক্ষণ করা হয় না। শুধু সীমিত রিপোর্ট তথ্য সর্বোচ্চ ২৪ ঘণ্টা রাখা হয়।", reportTokenHint: "পেজ রিফ্রেশ করলে টোকেন হারিয়ে যাবে। আবার খুলতে আইডি ও টোকেন লিখুন.",
+    saveReport: "ব্যক্তিগত রিপোর্ট তৈরি করুন", savingReport: "রিপোর্ট তৈরি হচ্ছে…", reportTitle: "আপনার ব্যক্তিগত রিপোর্ট", reportKind: "রিপোর্টের ধরন", imageReport: "ছবির রিপোর্ট", mediaReport: "অডিও/ভিডিও রিপোর্ট", reportId: "রিপোর্ট আইডি", reportToken: "গোপন অ্যাক্সেস টোকেন", copyToken: "টোকেন কপি করুন", openReport: "রিপোর্ট খুলুন", deleteReport: "রিপোর্ট মুছুন", reportSaved: "রিপোর্ট তৈরি হয়েছে। টোকেনটি নিরাপদে সংরক্ষণ করুন—পরে আর দেখানো হবে না।", reportExpired: "রিপোর্টের মেয়াদ শেষ বা অ্যাক্সেস টোকেন ভুল।", reportPrivacy: "মূল মিডিয়া সংরক্ষণ করা হয় না। শুধু সীমিত কারিগরি তথ্য সর্বোচ্চ ২৪ ঘণ্টা রাখা হয়।", reportTokenHint: "পেজ রিফ্রেশ করলে টোকেন হারিয়ে যাবে। আবার খুলতে আইডি ও টোকেন লিখুন.",
     provenanceLoading: "উৎস-তথ্য পরীক্ষা হচ্ছে…",
     provenanceFound: "Content Credentials পাওয়া গেছে।",
     provenanceNone: "কোনো Content Credentials পাওয়া যায়নি। এর মানে ছবি নকল নয়।",
@@ -102,7 +106,7 @@ const copy = {
     hash: "SHA-256 ফিঙ্গারপ্রিন্ট",
     limitations: "এই পরীক্ষার সীমাবদ্ধতা",
     disclaimer: "গুরুত্বপূর্ণ: এটি AI-তৈরি বা সম্পাদিত ছবি শনাক্ত করে না। শুধু ফাইলের কিছু তথ্য দেখায়।",
-    privacy: "মূল মিডিয়া সংরক্ষণ করা হয় না। ব্যক্তিগত ইমেজ রিপোর্ট তৈরি করলে শুধু সীমিত তথ্য সর্বোচ্চ ২৪ ঘণ্টা রাখা হয়।",
+    privacy: "মূল মিডিয়া সংরক্ষণ করা হয় না। ব্যক্তিগত রিপোর্ট তৈরি করলে শুধু সীমিত কারিগরি তথ্য সর্বোচ্চ ২৪ ঘণ্টা রাখা হয়।",
     error: "মিডিয়াটি পরীক্ষা করা যায়নি। আবার চেষ্টা করুন।",
     clear: "নতুন মিডিয়া নিন",
     language: "English",
@@ -133,7 +137,7 @@ const copy = {
     tooLarge: "The file exceeds the size limit for this media type.",
     inspecting: "Inspecting…",
     provenanceAction: "Check Content Credentials",
-    saveReport: "Create private report", savingReport: "Creating report…", reportTitle: "Your private report", reportId: "Report ID", reportToken: "Secret access token", copyToken: "Copy token", openReport: "Open report", deleteReport: "Delete report", reportSaved: "Report created. Save this token securely now—it will not be shown again.", reportExpired: "The report expired or the access token is incorrect.", reportPrivacy: "The original image is not stored. Only limited report facts are retained for up to 24 hours.", reportTokenHint: "Refreshing this page clears the token. Enter the ID and token to reopen your report.",
+    saveReport: "Create private report", savingReport: "Creating report…", reportTitle: "Your private report", reportKind: "Report type", imageReport: "Image report", mediaReport: "Audio/video report", reportId: "Report ID", reportToken: "Secret access token", copyToken: "Copy token", openReport: "Open report", deleteReport: "Delete report", reportSaved: "Report created. Save this token securely now—it will not be shown again.", reportExpired: "The report expired or the access token is incorrect.", reportPrivacy: "Original media is not stored. Only limited technical facts are retained for up to 24 hours.", reportTokenHint: "Refreshing this page clears the token. Enter the ID and token to reopen your report.",
     provenanceLoading: "Checking provenance…",
     provenanceFound: "Content Credentials were found.",
     provenanceNone: "No Content Credentials were found. This does not mean the image is fake.",
@@ -150,7 +154,7 @@ const copy = {
     hash: "SHA-256 fingerprint",
     limitations: "Limits of this check",
     disclaimer: "Important: this does not detect AI-generated or manipulated images. It only reports file properties.",
-    privacy: "Original media is not stored. If you create a private image report, only limited facts are retained for up to 24 hours.",
+    privacy: "Original media is not stored. If you create a private report, only limited technical facts are retained for up to 24 hours.",
     error: "The media could not be inspected. Please try again.",
     clear: "Choose other media",
     language: "বাংলা",
@@ -175,6 +179,7 @@ export default function App() {
   const [provenance, setProvenance] = useState<Provenance | null>(null);
   const [provenanceLoading, setProvenanceLoading] = useState(false);
   const [report, setReport] = useState<PrivateReport | null>(null);
+  const [reportKind, setReportKind] = useState<ReportKind>("image");
   const [reportToken, setReportToken] = useState("");
   const [reportIdInput, setReportIdInput] = useState("");
   const [reportTokenInput, setReportTokenInput] = useState("");
@@ -213,6 +218,7 @@ export default function App() {
       setError(t.invalidType);
       return;
     }
+    setReportKind(kind === "image" ? "image" : "media");
     if (next.size > MAX_BYTES[kind]) {
       setFile(null);
       setError(t.tooLarge);
@@ -291,8 +297,23 @@ export default function App() {
       const response = await fetch(API_BASE + "/analyses/image/report", { method: "POST", body });
       const payload = await response.json();
       if (!response.ok) throw new Error(typeof payload.detail === "string" ? payload.detail : t.error);
-      const created = payload as CreatedReport;
+      const created = payload as CreatedImageReport;
+      setReportKind("image");
       setReport(created); setReportToken(created.access_token); setReportIdInput(created.analysis_id); setReportTokenInput(created.access_token); setReportNotice(t.reportSaved);
+    } catch (err) { setError(err instanceof Error ? err.message : t.error); }
+    finally { setReportLoading(false); }
+  }
+
+  async function createPrivateMediaReport() {
+    if (!file || getMediaKind(file) === "image" || !getMediaKind(file) || reportLoading) return;
+    setReportLoading(true); setError(""); setReportNotice("");
+    const body = new FormData(); body.append("file", file);
+    try {
+      const response = await fetch(API_BASE + "/analyses/media/report", { method: "POST", body });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(typeof payload.detail === "string" ? payload.detail : t.error);
+      const created = payload as CreatedMediaReport;
+      setReport(created); setReportKind("media"); setReportToken(created.access_token); setReportIdInput(created.analysis_id); setReportTokenInput(created.access_token); setReportNotice(t.reportSaved);
     } catch (err) { setError(err instanceof Error ? err.message : t.error); }
     finally { setReportLoading(false); }
   }
@@ -301,7 +322,8 @@ export default function App() {
     if (!reportIdInput.trim() || !reportTokenInput.trim() || reportLoading) return;
     setReportLoading(true); setError(""); setReportNotice("");
     try {
-      const response = await fetch(API_BASE + "/analyses/" + encodeURIComponent(reportIdInput.trim()), { headers: { Authorization: "Bearer " + reportTokenInput.trim() } });
+      const reportPath = reportKind === "media" ? "/analyses/media/reports/" : "/analyses/";
+      const response = await fetch(API_BASE + reportPath + encodeURIComponent(reportIdInput.trim()), { headers: { Authorization: "Bearer " + reportTokenInput.trim() } });
       const payload = await response.json();
       if (!response.ok) throw new Error(t.reportExpired);
       setReport(payload as PrivateReport); setReportToken(reportTokenInput.trim());
@@ -313,7 +335,9 @@ export default function App() {
     if (!report || !reportToken || reportLoading) return;
     setReportLoading(true); setError("");
     try {
-      const response = await fetch(API_BASE + "/analyses/" + encodeURIComponent(report.analysis_id), { method: "DELETE", headers: { Authorization: "Bearer " + reportToken } });
+      const isMediaReport = !("image" in report);
+      const reportPath = isMediaReport ? "/analyses/media/reports/" : "/analyses/";
+      const response = await fetch(API_BASE + reportPath + encodeURIComponent(report.analysis_id), { method: "DELETE", headers: { Authorization: "Bearer " + reportToken } });
       if (!response.ok) throw new Error(t.reportExpired);
       setReport(null); setReportToken(""); setReportIdInput(""); setReportTokenInput("");
       setReportNotice(language === "bn" ? "রিপোর্ট মুছে ফেলা হয়েছে।" : "Report deleted.");
@@ -401,6 +425,7 @@ export default function App() {
             </button>
             {file && getMediaKind(file) === "image" && <button className="text-button" disabled={provenanceLoading} onClick={inspectProvenance}>{provenanceLoading ? t.provenanceLoading : t.provenanceAction}</button>}
             {file && getMediaKind(file) === "image" && <button className="text-button" disabled={reportLoading} onClick={createPrivateReport}>{reportLoading ? t.savingReport : t.saveReport}</button>}
+            {file && getMediaKind(file) !== "image" && <button className="text-button" disabled={reportLoading} onClick={createPrivateMediaReport}>{reportLoading ? t.savingReport : t.saveReport}</button>}
             {file && <button className="text-button" onClick={reset}>{t.clear}</button>}
           </div>
           {error && <p className="error-message" role="alert">{error}</p>}
@@ -453,10 +478,24 @@ export default function App() {
           {provenance && <div className="provenance-result" aria-live="polite"><strong>{provenanceMessage(provenance, t)}</strong>{provenance.validation_state && <span>Validation state: {provenance.validation_state}</span>}{provenance.validation_codes.length > 0 && <small>{provenance.validation_codes.join(" · ")}</small>}<ul>{provenance.limitations.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
           <div className="private-report-box">
             <h3>{t.reportTitle}</h3><p>{t.reportPrivacy}</p>
+            <label>{t.reportKind}<select value={reportKind} onChange={(event) => setReportKind(event.target.value as ReportKind)}><option value="image">{t.imageReport}</option><option value="media">{t.mediaReport}</option></select></label>
             <label>{t.reportId}<input value={reportIdInput} onChange={(event) => setReportIdInput(event.target.value)} autoComplete="off" /></label>
             <label>{t.reportToken}<input value={reportTokenInput} onChange={(event) => setReportTokenInput(event.target.value)} autoComplete="off" type="password" /></label>
             <div className="action-row"><button className="text-button" disabled={reportLoading || !reportIdInput || !reportTokenInput} onClick={openPrivateReport}>{t.openReport}</button>{report && reportToken && <button className="text-button" disabled={reportLoading} onClick={deletePrivateReport}>{t.deleteReport}</button>}</div>
-            {report && <div className="private-report-details"><strong>{report.status}</strong><span>{t.format}: {report.image.format} · {t.dimensions}: {report.image.width} × {report.image.height}px</span><span>{provenanceMessage(report.provenance, t)}</span><span>{t.reportId}: {report.analysis_id}</span><span>Expires: {new Date(report.expires_at).toLocaleString(language === "bn" ? "bn-BD" : "en-US")}</span>{reportToken && <><small>{t.reportSaved}</small><code className="private-token">{reportToken}</code><button className="text-button" onClick={() => navigator.clipboard.writeText(reportToken)}>{t.copyToken}</button><small>{t.reportTokenHint}</small></>}</div>}
+            {report && <div className="private-report-details">
+              <strong>{report.status}</strong>
+              {"image" in report ? <>
+                <span>{t.imageReport}: {report.image.format} · {t.dimensions}: {report.image.width} × {report.image.height}px</span>
+                <span>{provenanceMessage(report.provenance, t)}</span>
+              </> : <>
+                <span>{report.media_type.toUpperCase()} · {report.media.format_name || "—"}</span>
+                <span>{mediaStatusMessage(report.media, t)}</span>
+                <span>{t.mediaDuration}: {report.media.duration_seconds === null ? "—" : formatDuration(report.media.duration_seconds, language)}</span>
+              </>}
+              <span>{t.reportId}: {report.analysis_id}</span>
+              <span>Expires: {new Date(report.expires_at).toLocaleString(language === "bn" ? "bn-BD" : "en-US")}</span>
+              {reportToken && <><small>{t.reportSaved}</small><code className="private-token">{reportToken}</code><button className="text-button" onClick={() => navigator.clipboard.writeText(reportToken)}>{t.copyToken}</button><small>{t.reportTokenHint}</small></>}
+            </div>}
             {reportNotice && <p role="status">{reportNotice}</p>}
           </div>
         </div>

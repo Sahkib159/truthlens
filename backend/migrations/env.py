@@ -8,6 +8,7 @@ from sqlmodel import SQLModel
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 from app.models.report import StoredReport  # noqa: E402,F401
+from app.models.media_report import StoredMediaReport  # noqa: E402,F401
 
 config = context.config
 if config.config_file_name is not None:

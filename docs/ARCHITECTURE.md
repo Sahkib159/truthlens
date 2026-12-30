@@ -5,7 +5,7 @@
 2. FastAPI validates extension, declared MIME, file signature and media-specific byte limits. Image decoders apply image-specific pixel/decompression limits.
 3. Pillow extracts format, dimensions, mode, size and SHA-256 only.
 4. The optional CAI C2PA SDK reads Content Credentials with remote manifest fetching disabled.
-5. On explicit user request, the API stores a private report containing only bounded inspection facts and a provenance summary. The original image bytes are not stored.
+5. On explicit user request, the API stores a private image report (image facts and provenance summary) or audio/video report (technical stream facts). Original media bytes are never stored.
 6. The API returns a one-time random bearer token. The token hash is stored; the token is required for report reads and deletion.
 7. Reports expire after 24 hours by default. The Docker Compose cleanup service deletes expired rows every 15 minutes; other deployments must schedule and monitor the same cleanup command.
 8. Nginx applies a first-layer per-IP API request limit before proxying to FastAPI.
@@ -13,7 +13,7 @@
 ## Current components
 - React + TypeScript + Vite mobile-friendly web UI
 - FastAPI API
-- SQLModel database layer, Alembic migration, SQLite local default and PostgreSQL via psycopg
+- SQLModel database layer, Alembic migrations for image and audio/video reports, SQLite local default and PostgreSQL via psycopg
 - Docker Compose PostgreSQL, non-root API container, Nginx static frontend and cleanup service
 - Pillow image inspection
 - FFprobe audio/video technical inspection over stdin with the pipe protocol only
