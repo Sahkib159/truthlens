@@ -1,0 +1,2 @@
+# Optional CPU-only experimental AI-image classifier. Install only when explicitly enabled.
+raiw-source-classify==0.13.0

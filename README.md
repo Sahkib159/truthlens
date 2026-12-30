@@ -20,9 +20,9 @@ TruthLens is an early MVP, not a production authenticity detector. The Bengali-f
 - **Private media reports:** on explicit request, saves only image facts/C2PA summary or bounded audio/video technical facts; original media bytes are never stored. Reports require a one-time bearer token and expire after 24 hours by default.
 - **Container stack:** Dockerfiles, Nginx same-origin API proxy, PostgreSQL Compose setup, Alembic migration and a 15-minute report-expiry cleanup service are included for local/private staging; no public deployment is configured.
 - **API abuse control:** Nginx first-layer per-IP limit (30 requests/minute, burst 15).
-- **AI detector evaluation:** offline dataset governance and metrics CLI are included, but no AI detector model or user-facing AI verdict is enabled.
+- **Experimental AI-image signal:** an opt-in API adapter for a pinned CPU model is available behind a server-side feature flag. It requires a locally provisioned SHA-256-verified weights file, is disabled by default, and is not yet approved for family-facing/public use pending independent TruthLens evaluation.
 - **Audio/video inspection:** restricted FFprobe endpoint returns technical stream facts only; private reports can save those facts without retaining media. No audio/video deepfake inference is enabled.
-- **Not implemented:** AI-image/deepfake inference, audio/video deepfake inference, full user accounts, production TLS/hosting and production security review.
+- **Not implemented:** production-approved AI-image detection, audio/video deepfake inference, full user accounts, public TLS/hosting, and production security review.
 
 The current image inspection reports deterministic file properties and optional provenance evidence; audio/video inspection reports technical stream properties only. None of these checks determines whether media is AI-generated, manipulated, or truthful.
 
@@ -75,6 +75,7 @@ Open http://localhost:5173. The frontend defaults to http://localhost:8000/api/v
 - C2PA setup and interpretation: docs/C2PA.md
 - Docker Compose deployment guide: docs/DEPLOYMENT.md
 - AI detector evaluation workflow: benchmark/README.md
+- Experimental detector integration and activation gate: docs/EXPERIMENTAL_AI_IMAGE_DETECTOR.md
 - AI-image model candidate review and release gate: docs/AI_IMAGE_DETECTOR_EVALUATION.md
 
 ## Development workflow
