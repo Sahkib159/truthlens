@@ -11,6 +11,14 @@ type Inspection = {
   limitations: string[];
 };
 
+type Provenance = {
+  status: "CREDENTIALS_FOUND" | "NO_CREDENTIALS_FOUND" | "VERIFIER_UNAVAILABLE" | "VERIFICATION_ERROR";
+  credential_present: boolean | null;
+  manifest_count: number;
+  validation_state: string | null;
+  validation_codes: string[];
+  limitations: string[];
+};
 type Language = "bn" | "en";
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1").replace(/\/$/, "");
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -26,6 +34,15 @@ const copy = {
     choose: "ছবি নির্বাচন করুন",
     inspect: "ছবির তথ্য পরীক্ষা করুন",
     inspecting: "পরীক্ষা হচ্ছে…",
+    provenanceAction: "Content Credentials পরীক্ষা করুন",
+    provenanceLoading: "উৎস-তথ্য পরীক্ষা হচ্ছে…",
+    provenanceFound: "Content Credentials পাওয়া গেছে।",
+    provenanceNone: "কোনো Content Credentials পাওয়া যায়নি। এর মানে ছবি নকল নয়।",
+    provenanceUnavailable: "C2PA verifier ইনস্টল করা নেই।",
+    provenanceError: "উৎস-তথ্য নির্ভরযোগ্যভাবে পরীক্ষা করা যায়নি।",
+    stateTrusted: "Verifier-এর trust policy অনুযায়ী credential trusted; ছবির দাবি সত্য প্রমাণিত হয় না।",
+    stateValid: "Cryptographic validation সফল, তবে signer trusted নাও হতে পারে।",
+    stateInvalid: "Credential validation ব্যর্থ হয়েছে।",
     result: "ছবির ফাইল-তথ্য",
     format: "ফরম্যাট",
     dimensions: "ছবির মাপ",
@@ -53,6 +70,15 @@ const copy = {
     choose: "Choose image",
     inspect: "Inspect image properties",
     inspecting: "Inspecting…",
+    provenanceAction: "Check Content Credentials",
+    provenanceLoading: "Checking provenance…",
+    provenanceFound: "Content Credentials were found.",
+    provenanceNone: "No Content Credentials were found. This does not mean the image is fake.",
+    provenanceUnavailable: "The optional C2PA verifier is not installed.",
+    provenanceError: "The provenance information could not be reliably inspected.",
+    stateTrusted: "The credential is trusted under this verifier’s trust policy; this does not prove the image’s claims are true.",
+    stateValid: "Cryptographic validation passed, but the signer may not be trusted.",
+    stateInvalid: "Credential validation failed.",
     result: "Image file properties",
     format: "Format",
     dimensions: "Dimensions",
@@ -84,6 +110,8 @@ export default function App() {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [result, setResult] = useState<Inspection | null>(null);
+  const [provenance, setProvenance] = useState<Provenance | null>(null);
+  const [provenanceLoading, setProvenanceLoading] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -102,6 +130,7 @@ export default function App() {
   function chooseFile(next: File | null) {
     setError("");
     setResult(null);
+    setProvenance(null);
     if (!next) {
       setFile(null);
       return;
@@ -149,9 +178,35 @@ export default function App() {
     }
   }
 
+  async function inspectProvenance() {
+    if (!file || provenanceLoading) return;
+    setProvenanceLoading(true);
+    setProvenance(null);
+    setError("");
+    const body = new FormData();
+    body.append("file", file);
+    try {
+      const response = await fetch(`${API_BASE}/analyses/image/provenance`, {
+        method: "POST",
+        body,
+      });
+      const payload: unknown = await response.json();
+      if (!response.ok) throw new Error(t.error);
+      if (typeof payload !== "object" || payload === null || !("status" in payload)) {
+        throw new Error(t.unsupported);
+      }
+      setProvenance(payload as Provenance);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t.error);
+    } finally {
+      setProvenanceLoading(false);
+    }
+  }
+
   function reset() {
     setFile(null);
     setResult(null);
+    setProvenance(null);
     setError("");
     if (inputRef.current) inputRef.current.value = "";
   }
@@ -217,6 +272,7 @@ export default function App() {
               {loading ? t.inspecting : t.inspect}
               {!loading && <span aria-hidden="true">→</span>}
             </button>
+            {file && <button className="text-button" disabled={provenanceLoading} onClick={inspectProvenance}>{provenanceLoading ? t.provenanceLoading : t.provenanceAction}</button>}
             {file && <button className="text-button" onClick={reset}>{t.clear}</button>}
           </div>
           {error && <p className="error-message" role="alert">{error}</p>}
@@ -253,6 +309,7 @@ export default function App() {
               <span>—</span>
             </div>
           )}
+          {provenance && <div className="provenance-result" aria-live="polite"><strong>{provenanceMessage(provenance, t)}</strong>{provenance.validation_state && <span>Validation state: {provenance.validation_state}</span>}{provenance.validation_codes.length > 0 && <small>{provenance.validation_codes.join(" · ")}</small>}<ul>{provenance.limitations.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
         </div>
       </section>
 
@@ -273,6 +330,16 @@ export default function App() {
       </footer>
     </main>
   );
+}
+
+function provenanceMessage(result: Provenance, t: typeof copy.bn) {
+  if (result.status === "NO_CREDENTIALS_FOUND") return t.provenanceNone;
+  if (result.status === "VERIFIER_UNAVAILABLE") return t.provenanceUnavailable;
+  if (result.status === "VERIFICATION_ERROR") return t.provenanceError;
+  if (result.validation_state === "Trusted") return t.stateTrusted;
+  if (result.validation_state === "Valid") return t.stateValid;
+  if (result.validation_state === "Invalid") return t.stateInvalid;
+  return t.provenanceFound;
 }
 
 function Fact({ label, value }: { label: string; value: string }) {

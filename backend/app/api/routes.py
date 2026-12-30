@@ -1,8 +1,16 @@
+from pathlib import PurePath
+
 from fastapi import APIRouter, File, HTTPException, UploadFile
 
-from app.schemas.analysis import AnalysisAccepted, AnalysisStatus, ImageInspection
+from app.schemas.analysis import (
+    AnalysisAccepted,
+    AnalysisStatus,
+    C2PAInspection,
+    ImageInspection,
+)
 from app.services.media_validation import LIMITS, validate_media
 from app.services.image_inspection import inspect_image_bytes
+from app.services.c2pa_inspection import inspect_c2pa_bytes
 
 router = APIRouter(tags=["analyses"])
 
@@ -36,18 +44,45 @@ async def validate_upload(file: UploadFile = File(...)) -> AnalysisAccepted:
     )
 
 
+async def _read_validated_image(file: UploadFile) -> tuple[bytes, str, int]:
+    intake = await validate_media(file)
+    if intake["media_type"] != "image":
+        raise HTTPException(status_code=400, detail="This endpoint accepts images only.")
+    await file.seek(0)
+    data = await file.read(LIMITS["image"] + 1)
+    extension = PurePath(file.filename or "").suffix.lower()
+    mime_type = {
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".png": "image/png",
+        ".webp": "image/webp",
+    }.get(extension)
+    if mime_type is None:
+        raise HTTPException(status_code=400, detail="Unsupported image format.")
+    return data, mime_type, int(intake["size_bytes"])
+
+
 @router.post("/analyses/image/inspect", response_model=ImageInspection)
 async def inspect_uploaded_image(file: UploadFile = File(...)) -> ImageInspection:
     """Return basic image properties only; no AI/deepfake decision is made."""
     try:
-        intake = await validate_media(file)
-        if intake["media_type"] != "image":
-            raise HTTPException(status_code=400, detail="This endpoint accepts images only.")
-        await file.seek(0)
-        data = await file.read(LIMITS["image"] + 1)
+        data, _, size_bytes = await _read_validated_image(file)
         result = inspect_image_bytes(data)
-        result["size_bytes"] = intake["size_bytes"]
+        result["size_bytes"] = size_bytes
         return ImageInspection(**result)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    finally:
+        await file.close()
+
+
+@router.post("/analyses/image/provenance", response_model=C2PAInspection)
+async def inspect_image_provenance(file: UploadFile = File(...)) -> C2PAInspection:
+    """Read Content Credentials when the optional C2PA verifier is installed."""
+    try:
+        data, mime_type, _ = await _read_validated_image(file)
+        result = inspect_c2pa_bytes(data, mime_type)
+        return C2PAInspection(**result)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     finally:
