@@ -38,6 +38,8 @@ def test_metrics_report_confusion_calibration_and_auc():
     assert result["balanced_accuracy"] == 0.5
     assert result["roc_auc"] == 0.75
     assert result["brier_score"] == pytest.approx(0.2875)
+    assert result["false_positive_rate_95ci"][0] <= 0.5 <= result["false_positive_rate_95ci"][1]
+    assert result["recall_95ci"][0] <= 0.5 <= result["recall_95ci"][1]
 
 
 def test_auc_handles_tied_scores_as_half_credit():
