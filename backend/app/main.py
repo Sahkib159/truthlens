@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 
 from app.api.routes import router
 
@@ -10,6 +10,17 @@ app = FastAPI(
     ),
     version="0.1.0",
 )
+
+@app.middleware("http")
+async def protect_api_responses(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/api/v1/"):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
 
 app.include_router(router, prefix="/api/v1")
 
