@@ -171,6 +171,7 @@ export default function App() {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [result, setResult] = useState<Inspection | null>(null);
+  const [mediaResult, setMediaResult] = useState<MediaInspection | null>(null);
   const [provenance, setProvenance] = useState<Provenance | null>(null);
   const [provenanceLoading, setProvenanceLoading] = useState(false);
   const [report, setReport] = useState<PrivateReport | null>(null);
@@ -185,7 +186,7 @@ export default function App() {
   const t = copy[language];
 
   useEffect(() => {
-    if (!file) {
+    if (!file || getMediaKind(file) !== "image") {
       setPreview("");
       return;
     }
@@ -197,6 +198,7 @@ export default function App() {
   function chooseFile(next: File | null) {
     setError("");
     setResult(null);
+    setMediaResult(null);
     setProvenance(null);
     setReport(null);
     setReportToken("");
@@ -205,12 +207,13 @@ export default function App() {
       setFile(null);
       return;
     }
-    if (!ACCEPTED.includes(next.type)) {
+    const kind = getMediaKind(next);
+    if (!kind) {
       setFile(null);
       setError(t.invalidType);
       return;
     }
-    if (next.size > MAX_BYTES) {
+    if (next.size > MAX_BYTES[kind]) {
       setFile(null);
       setError(t.tooLarge);
       return;
@@ -220,16 +223,17 @@ export default function App() {
 
   async function inspect() {
     if (!file || loading) return;
+    const kind = getMediaKind(file);
+    if (!kind) return;
     setLoading(true);
     setError("");
     setResult(null);
+    setMediaResult(null);
     const body = new FormData();
     body.append("file", file);
     try {
-      const response = await fetch(`${API_BASE}/analyses/image/inspect`, {
-        method: "POST",
-        body,
-      });
+      const endpoint = kind === "image" ? "/analyses/image/inspect" : "/analyses/media/inspect";
+      const response = await fetch(API_BASE + endpoint, { method: "POST", body });
       const payload: unknown = await response.json();
       if (!response.ok) {
         const detail = typeof payload === "object" && payload !== null && "detail" in payload
@@ -237,10 +241,16 @@ export default function App() {
           : t.error;
         throw new Error(detail);
       }
-      if (typeof payload !== "object" || payload === null || !("sha256" in payload)) {
+      if (typeof payload !== "object" || payload === null || !("status" in payload)) {
         throw new Error(t.unsupported);
       }
-      setResult(payload as Inspection);
+      if (kind === "image") {
+        if (!("sha256" in payload)) throw new Error(t.unsupported);
+        setResult(payload as Inspection);
+      } else {
+        if (!("media_type" in payload) || !("streams" in payload)) throw new Error(t.unsupported);
+        setMediaResult(payload as MediaInspection);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : t.error);
     } finally {
@@ -314,6 +324,7 @@ export default function App() {
   function reset() {
     setFile(null);
     setResult(null);
+    setMediaResult(null);
     setProvenance(null);
     setReport(null); setReportToken(""); setReportNotice("");
     setError("");
