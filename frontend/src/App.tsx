@@ -89,7 +89,7 @@ const copy = {
     tooLarge: "ফাইলের আকার নির্ধারিত সীমা অতিক্রম করেছে.",
     inspecting: "পরীক্ষা হচ্ছে…",
     provenanceAction: "Content Credentials পরীক্ষা করুন",
-    saveReport: "ব্যক্তিগত রিপোর্ট তৈরি করুন", savingReport: "রিপোর্ট তৈরি হচ্ছে…", reportTitle: "আপনার ব্যক্তিগত রিপোর্ট", reportId: "রিপোর্ট আইডি", reportToken: "গোপন অ্যাক্সেস টোকেন", copyToken: "টোকেন কপি করুন", openReport: "রিপোর্ট খুলুন", deleteReport: "রিপোর্ট মুছুন", reportSaved: "রিপোর্ট তৈরি হয়েছে। টোকেনটি নিরাপদে সংরক্ষণ করুন—পরে আর দেখানো হবে না।", reportExpired: "রিপোর্টের মেয়াদ শেষ বা অ্যাক্সেস টোকেন ভুল।", reportPrivacy: "মূল ছবি সংরক্ষণ করা হয় না। শুধু সীমিত রিপোর্ট তথ্য সর্বোচ্চ ২৪ ঘণ্টা রাখা হয়।", reportTokenHint: "পেজ রিফ্রেশ করলে টোকেন হারিয়ে যাবে। আবার খুলতে আইডি ও টোকেন লিখুন.",
+    saveReport: "ব্যক্তিগত রিপোর্ট তৈরি করুন", savingReport: "রিপোর্ট তৈরি হচ্ছে…", reportTitle: "আপনার ব্যক্তিগত রিপোর্ট", reportKind: "রিপোর্টের ধরন", imageReport: "ছবির রিপোর্ট", mediaReport: "অডিও/ভিডিও রিপোর্ট", reportId: "রিপোর্ট আইডি", reportToken: "গোপন অ্যাক্সেস টোকেন", copyToken: "টোকেন কপি করুন", openReport: "রিপোর্ট খুলুন", deleteReport: "রিপোর্ট মুছুন", reportSaved: "রিপোর্ট তৈরি হয়েছে। টোকেনটি নিরাপদে সংরক্ষণ করুন—পরে আর দেখানো হবে না।", reportExpired: "রিপোর্টের মেয়াদ শেষ বা অ্যাক্সেস টোকেন ভুল।", reportPrivacy: "মূল মিডিয়া সংরক্ষণ করা হয় না। শুধু সীমিত কারিগরি তথ্য সর্বোচ্চ ২৪ ঘণ্টা রাখা হয়।", reportTokenHint: "পেজ রিফ্রেশ করলে টোকেন হারিয়ে যাবে। আবার খুলতে আইডি ও টোকেন লিখুন.",
     provenanceLoading: "উৎস-তথ্য পরীক্ষা হচ্ছে…",
     provenanceFound: "Content Credentials পাওয়া গেছে।",
     provenanceNone: "কোনো Content Credentials পাওয়া যায়নি। এর মানে ছবি নকল নয়।",
@@ -137,7 +137,7 @@ const copy = {
     tooLarge: "The file exceeds the size limit for this media type.",
     inspecting: "Inspecting…",
     provenanceAction: "Check Content Credentials",
-    saveReport: "Create private report", savingReport: "Creating report…", reportTitle: "Your private report", reportId: "Report ID", reportToken: "Secret access token", copyToken: "Copy token", openReport: "Open report", deleteReport: "Delete report", reportSaved: "Report created. Save this token securely now—it will not be shown again.", reportExpired: "The report expired or the access token is incorrect.", reportPrivacy: "The original image is not stored. Only limited report facts are retained for up to 24 hours.", reportTokenHint: "Refreshing this page clears the token. Enter the ID and token to reopen your report.",
+    saveReport: "Create private report", savingReport: "Creating report…", reportTitle: "Your private report", reportKind: "Report type", imageReport: "Image report", mediaReport: "Audio/video report", reportId: "Report ID", reportToken: "Secret access token", copyToken: "Copy token", openReport: "Open report", deleteReport: "Delete report", reportSaved: "Report created. Save this token securely now—it will not be shown again.", reportExpired: "The report expired or the access token is incorrect.", reportPrivacy: "Original media is not stored. Only limited technical facts are retained for up to 24 hours.", reportTokenHint: "Refreshing this page clears the token. Enter the ID and token to reopen your report.",
     provenanceLoading: "Checking provenance…",
     provenanceFound: "Content Credentials were found.",
     provenanceNone: "No Content Credentials were found. This does not mean the image is fake.",
@@ -297,7 +297,8 @@ export default function App() {
       const response = await fetch(API_BASE + "/analyses/image/report", { method: "POST", body });
       const payload = await response.json();
       if (!response.ok) throw new Error(typeof payload.detail === "string" ? payload.detail : t.error);
-      const created = payload as CreatedReport;
+      const created = payload as CreatedImageReport;
+      setReportKind("image");
       setReport(created); setReportToken(created.access_token); setReportIdInput(created.analysis_id); setReportTokenInput(created.access_token); setReportNotice(t.reportSaved);
     } catch (err) { setError(err instanceof Error ? err.message : t.error); }
     finally { setReportLoading(false); }
