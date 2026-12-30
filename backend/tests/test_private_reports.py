@@ -152,3 +152,44 @@ def test_database_stores_only_hash_and_bounded_report_facts(client):
     assert "family.png" not in str(stored.image_facts)
     assert png_bytes()[:16].hex() not in str(stored.image_facts)
     generator.close()
+
+
+def assert_private_api_headers(response):
+    assert response.headers["cache-control"] == "no-store"
+    assert response.headers["pragma"] == "no-cache"
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["referrer-policy"] == "no-referrer"
+
+
+def test_api_responses_are_not_cacheable_including_private_report_errors(client):
+    created = client.post(
+        "/api/v1/analyses/image/report",
+        files={"file": ("family.png", png_bytes(), "image/png")},
+    )
+    assert created.status_code == 201
+    assert_private_api_headers(created)
+
+    report_url = f"/api/v1/analyses/{created.json()['analysis_id']}"
+    denied = client.get(report_url)
+    assert denied.status_code == 404
+    assert_private_api_headers(denied)
+
+    authorized = client.get(
+        report_url,
+        headers={"Authorization": f"Bearer {created.json()['access_token']}"},
+    )
+    assert authorized.status_code == 200
+    assert_private_api_headers(authorized)
+
+    deleted = client.delete(
+        report_url,
+        headers={"Authorization": f"Bearer {created.json()['access_token']}"},
+    )
+    assert deleted.status_code == 200
+    assert_private_api_headers(deleted)
+
+
+def test_health_endpoint_does_not_inherit_api_cache_policy(client):
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert "no-store" not in response.headers.get("cache-control", "")
