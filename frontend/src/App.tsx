@@ -237,7 +237,7 @@ export default function App() {
       const response = await fetch(API_BASE + "/analyses/" + encodeURIComponent(reportIdInput.trim()), { headers: { Authorization: "Bearer " + reportTokenInput.trim() } });
       const payload = await response.json();
       if (!response.ok) throw new Error(t.reportExpired);
-      setReport(payload as PrivateReport); setReportToken("");
+      setReport(payload as PrivateReport); setReportToken(reportTokenInput.trim());
     } catch (err) { setError(err instanceof Error ? err.message : t.reportExpired); }
     finally { setReportLoading(false); }
   }
@@ -368,7 +368,7 @@ export default function App() {
             <label>{t.reportId}<input value={reportIdInput} onChange={(event) => setReportIdInput(event.target.value)} autoComplete="off" /></label>
             <label>{t.reportToken}<input value={reportTokenInput} onChange={(event) => setReportTokenInput(event.target.value)} autoComplete="off" type="password" /></label>
             <div className="action-row"><button className="text-button" disabled={reportLoading || !reportIdInput || !reportTokenInput} onClick={openPrivateReport}>{t.openReport}</button>{report && reportToken && <button className="text-button" disabled={reportLoading} onClick={deletePrivateReport}>{t.deleteReport}</button>}</div>
-            {report && <div className="private-report-details"><strong>{report.status}</strong><span>{t.reportId}: {report.analysis_id}</span><span>Expires: {new Date(report.expires_at).toLocaleString(language === "bn" ? "bn-BD" : "en-US")}</span>{reportToken && <><small>{t.reportSaved}</small><button className="text-button" onClick={() => navigator.clipboard.writeText(reportToken)}>{t.copyToken}</button><small>{t.reportTokenHint}</small></>}</div>}
+            {report && <div className="private-report-details"><strong>{report.status}</strong><span>{t.reportId}: {report.analysis_id}</span><span>Expires: {new Date(report.expires_at).toLocaleString(language === "bn" ? "bn-BD" : "en-US")}</span>{reportToken && <><small>{t.reportSaved}</small><code className="private-token">{reportToken}</code><button className="text-button" onClick={() => navigator.clipboard.writeText(reportToken)}>{t.copyToken}</button><small>{t.reportTokenHint}</small></>}</div>}
             {reportNotice && <p role="status">{reportNotice}</p>}
           </div>
         </div>
