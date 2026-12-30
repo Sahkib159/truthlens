@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel
@@ -37,3 +38,29 @@ class C2PAInspection(BaseModel):
     validation_state: str | None
     validation_codes: list[str]
     limitations: list[str]
+
+
+class ReportCreated(BaseModel):
+    analysis_id: str
+    access_token: str
+    status: Literal["REPORT_CREATED"]
+    created_at: datetime
+    expires_at: datetime
+    image: ImageInspection
+    provenance: C2PAInspection
+    limitations: list[str]
+
+
+class PrivateReport(BaseModel):
+    analysis_id: str
+    status: Literal["REPORT_AVAILABLE"]
+    created_at: datetime
+    expires_at: datetime
+    image: ImageInspection
+    provenance: C2PAInspection
+    limitations: list[str]
+
+
+class ReportDeleted(BaseModel):
+    analysis_id: str
+    status: Literal["DELETED"]
