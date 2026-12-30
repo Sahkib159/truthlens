@@ -151,7 +151,7 @@ async def create_image_report(
             "This report contains file properties and optional provenance evidence only; it does not detect AI generation or manipulation.",
             "The original uploaded media is not stored. Only bounded report facts are retained.",
             "The access token is shown once. Save it privately to reopen or delete this report.",
-            "Reports expire after the configured retention period; automatic scheduled cleanup requires a deployed scheduler.",
+            "The Docker Compose cleanup service removes expired rows every 15 minutes; other deployments must schedule the cleanup command.",
             "This token-based access is not a full user account or production authentication system.",
         ]
         return ReportCreated(
