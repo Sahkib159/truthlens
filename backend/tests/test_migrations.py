@@ -12,6 +12,7 @@ def test_initial_migration_upgrades_and_downgrades_clean_sqlite(tmp_path):
     engine = create_engine(f"sqlite:///{database}")
     inspector = inspect(engine)
     assert "stored_reports" in inspector.get_table_names()
+    assert "stored_media_reports" in inspector.get_table_names()
     columns = {column["name"] for column in inspector.get_columns("stored_reports")}
     assert {"id", "access_token_hash", "created_at", "expires_at", "image_facts", "provenance"} <= columns
     engine.dispose()
@@ -19,4 +20,5 @@ def test_initial_migration_upgrades_and_downgrades_clean_sqlite(tmp_path):
     command.downgrade(config, "base")
     engine = create_engine(f"sqlite:///{database}")
     assert "stored_reports" not in inspect(engine).get_table_names()
+    assert "stored_media_reports" not in inspect(engine).get_table_names()
     engine.dispose()
