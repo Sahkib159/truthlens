@@ -4,12 +4,14 @@ from datetime import timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Header, HTTPException, UploadFile
+from starlette.concurrency import run_in_threadpool
 from sqlmodel import Session
 
 from app.db import get_session
 from app.models.report import StoredReport
 from app.models.media_report import StoredMediaReport
 from app.schemas.analysis import (
+    ExperimentalAIImageSignal,
     AnalysisAccepted,
     AnalysisStatus,
     C2PAInspection,
@@ -24,6 +26,7 @@ from app.schemas.analysis import (
 )
 from app.services.media_validation import LIMITS, validate_media
 from app.services.image_inspection import inspect_image_bytes
+from app.services.experimental_image_detector import detector_enabled, inspect_ai_image_bytes
 from app.services.media_probe import probe_media_bytes
 from app.services.c2pa_inspection import inspect_c2pa_bytes
 from app.services.private_media_reports import (
@@ -138,6 +141,28 @@ async def inspect_uploaded_image(file: UploadFile = File(...)) -> ImageInspectio
         return ImageInspection(**result)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    finally:
+        await file.close()
+
+
+@router.post("/analyses/image/ai-signal", response_model=ExperimentalAIImageSignal)
+async def inspect_experimental_ai_image(file: UploadFile = File(...)) -> ExperimentalAIImageSignal:
+    """Return an opt-in experimental model signal; never a real/fake verdict."""
+    if not detector_enabled():
+        await file.close()
+        raise HTTPException(
+            status_code=503,
+            detail="Experimental AI-image detection is disabled on this server.",
+        )
+    try:
+        data, _, _ = await _read_validated_image(file)
+        suffix = PurePath(file.filename or "").suffix.lower()
+        result = await run_in_threadpool(inspect_ai_image_bytes, data, suffix)
+        return ExperimentalAIImageSignal(**result)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     finally:
         await file.close()
 
