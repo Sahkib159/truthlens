@@ -1,14 +1,13 @@
+import hashlib
+import hmac
+import secrets
 from datetime import timedelta
 from uuid import uuid4
 
 from sqlmodel import Session
 
 from app.models.media_report import StoredMediaReport
-from app.services.private_reports import (
-    _aware_utc,
-    hash_access_token,
-    utc_now,
-)
+from app.services.private_reports import _aware_utc, hash_access_token, utc_now
 
 
 def create_private_media_report(
@@ -23,8 +22,6 @@ def create_private_media_report(
     if not 1 <= retention_hours <= 168:
         raise ValueError("Report retention must be between 1 and 168 hours.")
     now = utc_now()
-    import secrets
-
     token = secrets.token_urlsafe(32)
     report = StoredMediaReport(
         id=str(uuid4()),
@@ -45,8 +42,6 @@ def get_authorized_media_report(
     report_id: str,
     token: str | None,
 ) -> StoredMediaReport | None:
-    import hmac
-
     report = session.get(StoredMediaReport, report_id)
     if report is None:
         return None
