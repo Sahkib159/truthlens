@@ -38,8 +38,12 @@ type MediaInspection = {
   limitations: string[];
 };
 type MediaKind = "image" | "audio" | "video";
-type PrivateReport = { analysis_id: string; status: "REPORT_AVAILABLE" | "REPORT_CREATED"; created_at: string; expires_at: string; image: Inspection; provenance: Provenance; limitations: string[]; };
-type CreatedReport = PrivateReport & { access_token: string };
+type PrivateImageReport = { analysis_id: string; status: "REPORT_AVAILABLE" | "REPORT_CREATED"; created_at: string; expires_at: string; image: Inspection; provenance: Provenance; limitations: string[]; };
+type PrivateMediaReport = { analysis_id: string; status: "REPORT_AVAILABLE" | "REPORT_CREATED"; created_at: string; expires_at: string; media_type: "audio" | "video"; media: MediaInspection; limitations: string[]; };
+type PrivateReport = PrivateImageReport | PrivateMediaReport;
+type CreatedImageReport = PrivateImageReport & { access_token: string };
+type CreatedMediaReport = PrivateMediaReport & { access_token: string };
+type ReportKind = "image" | "media";
 type Language = "bn" | "en";
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1").replace(/\/$/, "");
 const MAX_BYTES: Record<MediaKind, number> = {
@@ -102,7 +106,7 @@ const copy = {
     hash: "SHA-256 ফিঙ্গারপ্রিন্ট",
     limitations: "এই পরীক্ষার সীমাবদ্ধতা",
     disclaimer: "গুরুত্বপূর্ণ: এটি AI-তৈরি বা সম্পাদিত ছবি শনাক্ত করে না। শুধু ফাইলের কিছু তথ্য দেখায়।",
-    privacy: "মূল মিডিয়া সংরক্ষণ করা হয় না। ব্যক্তিগত ইমেজ রিপোর্ট তৈরি করলে শুধু সীমিত তথ্য সর্বোচ্চ ২৪ ঘণ্টা রাখা হয়।",
+    privacy: "মূল মিডিয়া সংরক্ষণ করা হয় না। ব্যক্তিগত রিপোর্ট তৈরি করলে শুধু সীমিত কারিগরি তথ্য সর্বোচ্চ ২৪ ঘণ্টা রাখা হয়।",
     error: "মিডিয়াটি পরীক্ষা করা যায়নি। আবার চেষ্টা করুন।",
     clear: "নতুন মিডিয়া নিন",
     language: "English",
@@ -150,7 +154,7 @@ const copy = {
     hash: "SHA-256 fingerprint",
     limitations: "Limits of this check",
     disclaimer: "Important: this does not detect AI-generated or manipulated images. It only reports file properties.",
-    privacy: "Original media is not stored. If you create a private image report, only limited facts are retained for up to 24 hours.",
+    privacy: "Original media is not stored. If you create a private report, only limited technical facts are retained for up to 24 hours.",
     error: "The media could not be inspected. Please try again.",
     clear: "Choose other media",
     language: "বাংলা",
@@ -175,6 +179,7 @@ export default function App() {
   const [provenance, setProvenance] = useState<Provenance | null>(null);
   const [provenanceLoading, setProvenanceLoading] = useState(false);
   const [report, setReport] = useState<PrivateReport | null>(null);
+  const [reportKind, setReportKind] = useState<ReportKind>("image");
   const [reportToken, setReportToken] = useState("");
   const [reportIdInput, setReportIdInput] = useState("");
   const [reportTokenInput, setReportTokenInput] = useState("");
@@ -297,11 +302,25 @@ export default function App() {
     finally { setReportLoading(false); }
   }
 
+  async function createPrivateMediaReport() {
+    if (!file || getMediaKind(file) === "image" || !getMediaKind(file) || reportLoading) return;
+    setReportLoading(true); setError(""); setReportNotice("");
+    const body = new FormData(); body.append("file", file);
+    try {
+      const response = await fetch(API_BASE + "/analyses/media/report", { method: "POST", body });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(typeof payload.detail === "string" ? payload.detail : t.error);
+      const created = payload as CreatedMediaReport;
+      setReport(created); setReportKind("media"); setReportToken(created.access_token); setReportIdInput(created.analysis_id); setReportTokenInput(created.access_token); setReportNotice(t.reportSaved);
+    } catch (err) { setError(err instanceof Error ? err.message : t.error); }
+    finally { setReportLoading(false); }
+  }
+
   async function openPrivateReport() {
     if (!reportIdInput.trim() || !reportTokenInput.trim() || reportLoading) return;
     setReportLoading(true); setError(""); setReportNotice("");
     try {
-      const response = await fetch(API_BASE + "/analyses/" + encodeURIComponent(reportIdInput.trim()), { headers: { Authorization: "Bearer " + reportTokenInput.trim() } });
+      const reportPath = reportKind === "media" ? "/analyses/media/reports/" : "/analyses/";\n      const response = await fetch(API_BASE + reportPath + encodeURIComponent(reportIdInput.trim()), { headers: { Authorization: "Bearer " + reportTokenInput.trim() } });
       const payload = await response.json();
       if (!response.ok) throw new Error(t.reportExpired);
       setReport(payload as PrivateReport); setReportToken(reportTokenInput.trim());
@@ -313,7 +332,7 @@ export default function App() {
     if (!report || !reportToken || reportLoading) return;
     setReportLoading(true); setError("");
     try {
-      const response = await fetch(API_BASE + "/analyses/" + encodeURIComponent(report.analysis_id), { method: "DELETE", headers: { Authorization: "Bearer " + reportToken } });
+      const reportPath = reportKind === "media" ? "/analyses/media/reports/" : "/analyses/";\n      const response = await fetch(API_BASE + reportPath + encodeURIComponent(report.analysis_id), { method: "DELETE", headers: { Authorization: "Bearer " + reportToken } });
       if (!response.ok) throw new Error(t.reportExpired);
       setReport(null); setReportToken(""); setReportIdInput(""); setReportTokenInput("");
       setReportNotice(language === "bn" ? "রিপোর্ট মুছে ফেলা হয়েছে।" : "Report deleted.");
