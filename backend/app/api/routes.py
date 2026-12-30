@@ -1,6 +1,6 @@
 import os
 from pathlib import PurePath
-from datetime import timedelta
+from datetime import timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Header, HTTPException, UploadFile
@@ -135,8 +135,8 @@ async def create_image_report(
             analysis_id=report.id,
             access_token=token,
             status="REPORT_CREATED",
-            created_at=report.created_at,
-            expires_at=report.expires_at,
+            created_at=report.created_at.replace(tzinfo=report.created_at.tzinfo or timezone.utc),
+            expires_at=report.expires_at.replace(tzinfo=report.expires_at.tzinfo or timezone.utc),
             image=ImageInspection(**image_result),
             provenance=C2PAInspection(**provenance_result),
             limitations=limitations,
@@ -151,8 +151,8 @@ def _report_response(report: StoredReport) -> PrivateReport:
     return PrivateReport(
         analysis_id=report.id,
         status="REPORT_AVAILABLE",
-        created_at=report.created_at.replace(tzinfo=report.created_at.tzinfo or __import__("datetime").timezone.utc),
-        expires_at=report.expires_at.replace(tzinfo=report.expires_at.tzinfo or __import__("datetime").timezone.utc),
+        created_at=report.created_at.replace(tzinfo=report.created_at.tzinfo or timezone.utc),
+        expires_at=report.expires_at.replace(tzinfo=report.expires_at.tzinfo or timezone.utc),
         image=ImageInspection(**report.image_facts),
         provenance=C2PAInspection(**report.provenance),
         limitations=[
