@@ -1,5 +1,5 @@
 const CACHE_NAME = "truthlens-shell-v1";
-const PRECACHE_URLS = ["/", "/manifest.webmanifest", "/icon.svg"];
+const PRECACHE_URLS = ["/", "/manifest.webmanifest", "/icon.svg", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -48,7 +48,7 @@ self.addEventListener("fetch", (event) => {
   if (
     url.pathname.startsWith("/assets/") ||
     url.pathname === "/manifest.webmanifest" ||
-    url.pathname === "/icon.svg"
+    url.pathname === "/icon.svg" ||\n    url.pathname.startsWith("/icons/")
   ) {
     event.respondWith(
       caches.match(request).then((cached) => {
