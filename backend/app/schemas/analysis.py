@@ -26,6 +26,19 @@ class ImageInspection(BaseModel):
     limitations: list[str]
 
 
+class ExperimentalAIImageSignal(BaseModel):
+    status: Literal["EXPERIMENTAL_SIGNAL"]
+    synthetic_detected: bool | None
+    synthetic_probability: float | None
+    provider_estimate: str
+    reason: str
+    model_id: str
+    model_revision: str
+    model_package_version: str
+    weights_sha256: str
+    limitations: list[str]
+
+
 class C2PAInspection(BaseModel):
     status: Literal[
         "CREDENTIALS_FOUND",
