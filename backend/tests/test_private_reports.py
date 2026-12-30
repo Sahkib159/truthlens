@@ -1,0 +1,136 @@
+from datetime import timedelta
+from io import BytesIO
+
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
+from sqlmodel import Session, SQLModel, create_engine
+
+from app.api import routes
+from app.db import get_session
+from app.main import app
+from app.models.report import StoredReport
+from app.services.private_reports import utc_now
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    engine = create_engine(
+        f"sqlite:///{tmp_path / 'reports-test.db'}",
+        connect_args={"check_same_thread": False},
+    )
+    SQLModel.metadata.create_all(engine)
+
+    def override_session():
+        with Session(engine) as session:
+            yield session
+
+    app.dependency_overrides[get_session] = override_session
+    monkeypatch.setattr(
+        routes,
+        "inspect_c2pa_bytes",
+        lambda _data, _mime: {
+            "status": "VERIFIER_UNAVAILABLE",
+            "credential_present": None,
+            "manifest_count": 0,
+            "validation_state": None,
+            "validation_codes": [],
+            "limitations": ["Optional verifier is not installed."],
+        },
+    )
+    with TestClient(app) as test_client:
+        yield test_client
+    app.dependency_overrides.clear()
+    engine.dispose()
+
+
+def png_bytes() -> bytes:
+    buffer = BytesIO()
+    Image.new("RGB", (4, 3), color=(12, 34, 56)).save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+def create_report(client: TestClient) -> dict:
+    response = client.post(
+        "/api/v1/analyses/image/report",
+        files={"file": ("family.png", png_bytes(), "image/png")},
+    )
+    assert response.status_code == 201, response.text
+    payload = response.json()
+    assert payload["status"] == "REPORT_CREATED"
+    assert payload["access_token"]
+    return payload
+
+
+def test_report_creation_returns_one_time_token_and_facts_only(client):
+    payload = create_report(client)
+    assert payload["image"]["format"] == "PNG"
+    assert payload["image"]["width"] == 4
+    assert payload["provenance"]["status"] == "VERIFIER_UNAVAILABLE"
+    assert "original uploaded media is not stored" in " ".join(payload["limitations"]).lower()
+    headers = {"Authorization": f"Bearer {payload['access_token']}"}
+    read = client.get(f"/api/v1/analyses/{payload['analysis_id']}", headers=headers)
+    assert read.status_code == 200
+    assert "access_token" not in read.json()
+
+
+def test_report_requires_correct_access_token(client):
+    payload = create_report(client)
+    url = f"/api/v1/analyses/{payload['analysis_id']}"
+    assert client.get(url).status_code == 404
+    assert client.get(url, headers={"Authorization": "Bearer wrong-token"}).status_code == 404
+    assert client.get(url, headers={"Authorization": f"Bearer {payload['access_token']}"}).status_code == 200
+
+
+def test_report_deletion_requires_token_and_removes_record(client):
+    payload = create_report(client)
+    url = f"/api/v1/analyses/{payload['analysis_id']}"
+    assert client.delete(url).status_code == 404
+    headers = {"Authorization": f"Bearer {payload['access_token']}"}
+    deleted = client.delete(url, headers=headers)
+    assert deleted.status_code == 200
+    assert deleted.json()["status"] == "DELETED"
+    assert client.get(url, headers=headers).status_code == 404
+
+
+def test_expired_report_is_not_readable_and_is_deleted(client):
+    payload = create_report(client)
+    override = app.dependency_overrides[get_session]
+    generator = override()
+    session = next(generator)
+    report = session.get(StoredReport, payload["analysis_id"])
+    assert report is not None
+    report.expires_at = utc_now() - timedelta(minutes=1)
+    session.add(report)
+    session.commit()
+    generator.close()
+    headers = {"Authorization": f"Bearer {payload['access_token']}"}
+    response = client.get(f"/api/v1/analyses/{payload['analysis_id']}", headers=headers)
+    assert response.status_code == 404
+
+
+def test_invalid_retention_is_rejected(client, monkeypatch):
+    monkeypatch.setenv("REPORT_RETENTION_HOURS", "0")
+    response = client.post(
+        "/api/v1/analyses/image/report",
+        files={"file": ("family.png", png_bytes(), "image/png")},
+    )
+    assert response.status_code == 400
+
+
+def test_database_stores_only_hash_and_bounded_report_facts(client):
+    payload = create_report(client)
+    override = app.dependency_overrides[get_session]
+    generator = override()
+    session = next(generator)
+    stored = session.get(StoredReport, payload["analysis_id"])
+    assert stored is not None
+    assert stored.access_token_hash != payload["access_token"]
+    assert len(stored.access_token_hash) == 64
+    assert set(stored.image_facts) == {
+        "status", "format", "width", "height", "mode",
+        "size_bytes", "sha256", "limitations",
+    }
+    assert "family.png" not in str(stored.image_facts)
+    assert png_bytes()[:16].hex() not in str(stored.image_facts)
+    generator.close()

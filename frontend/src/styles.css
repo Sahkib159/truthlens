@@ -106,3 +106,12 @@ h1 { max-width: 600px; margin: 18px 0 12px; color: #153b35; font-size: clamp(35p
 .provenance-result span, .provenance-result small { overflow-wrap: anywhere; color: #7d8d81; }
 .provenance-result ul { margin: 0; padding-left: 18px; color: #7d8d81; font-size: 11px; }
 .text-button:disabled { opacity: .5; cursor: wait; }
+
+.private-report-box { margin-top: 20px; padding: 16px; border: 1px solid #e2e9df; border-radius: 13px; background: #fbfcfa; display: flex; flex-direction: column; gap: 10px; }
+.private-report-box h3 { margin: 0; color: #315b4c; font-size: 14px; }
+.private-report-box p, .private-report-details small { margin: 0; color: #7d8d81; font-size: 11px; line-height: 1.6; }
+.private-report-box label { display: flex; flex-direction: column; gap: 5px; color: #66786c; font-size: 11px; }
+.private-report-box input { width: 100%; min-width: 0; padding: 10px 11px; border: 1px solid #dce5dc; border-radius: 8px; background: white; color: #294237; font: inherit; font-size: 12px; }
+.private-report-details { display: flex; flex-direction: column; gap: 7px; padding-top: 10px; border-top: 1px solid #e5ebe4; overflow-wrap: anywhere; color: #52685b; font-size: 11px; }
+
+.private-token { display: block; padding: 10px; border-radius: 8px; background: #eef3ed; color: #315b4c; font-size: 10px; overflow-wrap: anywhere; user-select: all; }

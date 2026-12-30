@@ -3,14 +3,18 @@
 - Validate file extension, declared MIME and detected signature; never trust the client filename.
 - Enforce byte-size, duration, pixel-count, frame-count and decompression limits.
 - Run media parsers and FFmpeg in isolated, resource-limited workers with no unnecessary network access.
-- Store uploads in private buckets; use short-lived scoped download URLs only when needed.
-- Enforce owner-level authorization on every analysis/report read, update and delete.
+- Never persist original uploaded media in the current private-report workflow.
+- Persist only bounded image facts and C2PA status summaries; do not store EXIF/GPS, raw manifests, access tokens or source media bytes.
+- Private reports use random 256-bit bearer tokens. Only a SHA-256 hash is stored; the token is returned once and required for report reads/deletes.
+- Report IDs are not authorization. Invalid tokens and missing reports return the same 404 response.
+- Reports expire after 24 hours by default (configurable from 1–168 hours). Expired records are removed during report creation or attempted access; a deployed scheduled cleanup job is still required for guaranteed periodic cleanup.
+- Token-based report access is a minimal MVP capability, not full accounts, sessions, user identity or production-grade authentication.
+- SQLite is the local default. Configure DATABASE_URL for PostgreSQL and use reviewed Alembic migrations before production.
 - Do not log uploaded media, signed URLs, secrets or sensitive report content.
 - Encrypt transport; manage secrets outside source control.
-- Rate-limit uploads and analysis requests.
-- Implement deletion across originals, derived artifacts, caches and backups according to a documented schedule.
+- Rate-limit uploads and analysis requests before public deployment.
 - Obtain consent before sharing reports or media.
 - Do not perform face recognition, voice identification or identity attribution.
 - Test malicious files, parser failures, cross-user access, oversized uploads and deletion behavior.
 
-The proposed 24-hour original-media retention is a target, not a guarantee until implemented and tested.
+No object storage is configured and no original-media retention/deletion guarantee is claimed.
