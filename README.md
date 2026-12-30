@@ -15,7 +15,8 @@
 ## Current status
 TruthLens is an early MVP, not a production authenticity detector.
 - **Web UI:** Bengali-first responsive React interface for selecting an image and viewing inspection results.
-- **Image inspection:** returns file format, dimensions, color mode, size and SHA-256 fingerprint.\n- **C2PA provenance:** optional read-only Content Credentials summary; install `backend/requirements-c2pa.txt` to enable it.
+- **Image inspection:** returns file format, dimensions, color mode, size and SHA-256 fingerprint.
+- **C2PA provenance:** optional read-only Content Credentials summary; install `backend/requirements-c2pa.txt` to enable it.
 - **Upload intake:** validates supported media type and bounded file size in memory.
 - **Not implemented:** AI-image/deepfake detection, audio/video analysis, accounts, persistent analysis history, production storage, automated deletion, deployment and production security review.
 
@@ -54,7 +55,8 @@ Open http://localhost:5173. The frontend defaults to `http://localhost:8000/api/
 - [Architecture](docs/ARCHITECTURE.md)
 - [Security and privacy](docs/SECURITY.md)
 - [Validation plan](docs/VALIDATION.md)
-- [Frontend setup and limitations](frontend/README.md)\n- [C2PA setup and interpretation](docs/C2PA.md)
+- [Frontend setup and limitations](frontend/README.md)
+- [C2PA setup and interpretation](docs/C2PA.md)
 
 ## Development workflow
 Issue → branch → implementation and tests → pull request → review → merge.
