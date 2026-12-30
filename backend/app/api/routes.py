@@ -13,12 +13,14 @@ from app.schemas.analysis import (
     AnalysisStatus,
     C2PAInspection,
     ImageInspection,
+    MediaInspection,
     PrivateReport,
     ReportCreated,
     ReportDeleted,
 )
 from app.services.media_validation import LIMITS, validate_media
 from app.services.image_inspection import inspect_image_bytes
+from app.services.media_probe import probe_media_bytes
 from app.services.c2pa_inspection import inspect_c2pa_bytes
 from app.services.private_reports import (
     cleanup_expired_reports,
@@ -76,6 +78,27 @@ async def _read_validated_image(file: UploadFile) -> tuple[bytes, str, int]:
     if mime_type is None:
         raise HTTPException(status_code=400, detail="Unsupported image format.")
     return data, mime_type, int(intake["size_bytes"])
+
+
+
+@router.post("/analyses/media/inspect", response_model=MediaInspection)
+async def inspect_uploaded_media(file: UploadFile = File(...)) -> MediaInspection:
+    """Inspect technical audio/video stream properties without storing media."""
+    try:
+        intake = await validate_media(file)
+        media_type = str(intake["media_type"])
+        if media_type not in {"audio", "video"}:
+            raise HTTPException(status_code=400, detail="This endpoint accepts audio and video only.")
+        await file.seek(0)
+        data = await file.read(LIMITS[media_type] + 1)
+        if len(data) != int(intake["size_bytes"]):
+            raise HTTPException(status_code=400, detail="Upload size changed during inspection.")
+        result = probe_media_bytes(data, file.filename or "", media_type)
+        return MediaInspection(**result)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    finally:
+        await file.close()
 
 
 @router.post("/analyses/image/inspect", response_model=ImageInspection)
