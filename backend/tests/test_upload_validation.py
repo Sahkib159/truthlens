@@ -51,7 +51,7 @@ def test_upload_rejects_empty_file() -> None:
 def test_upload_rejects_file_over_image_limit() -> None:
     from app.services.media_validation import LIMITS
 
-    oversized = b"\\x89PNG\\r\\n\\x1a\\n" + b"0" * LIMITS["image"]
+    oversized = b"\x89PNG\r\n\x1a\n" + b"0" * LIMITS["image"]
     response = client.post(
         "/api/v1/analyses/upload",
         files={"file": ("large.png", oversized, "image/png")},
@@ -61,7 +61,7 @@ def test_upload_rejects_file_over_image_limit() -> None:
 
 
 def test_upload_accepts_wav_signature_as_audio_intake() -> None:
-    wav_header = b"RIFF" + b"\\x00\\x00\\x00\\x00" + b"WAVE" + b"0" * 8
+    wav_header = b"RIFF" + b"\x00\x00\x00\x00" + b"WAVE" + b"0" * 8
     response = client.post(
         "/api/v1/analyses/upload",
         files={"file": ("voice.wav", wav_header, "audio/wav")},
