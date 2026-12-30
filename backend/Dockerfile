@@ -26,7 +26,7 @@ with wave.open(buffer, "wb") as audio:
     audio.setnchannels(1)
     audio.setsampwidth(2)
     audio.setframerate(8000)
-    audio.writeframes(b"\\x00\\x00" * 800)
+    audio.writeframes(b"\x00\x00" * 800)
 
 result = probe_media_bytes(buffer.getvalue(), "smoke.wav", "audio")
 assert result["status"] == "INSPECTED", result
