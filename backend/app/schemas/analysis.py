@@ -93,6 +93,7 @@ class MediaReportCreated(BaseModel):
     expires_at: datetime
     media_type: Literal["audio", "video"]
     media: MediaInspection
+    provenance: C2PAInspection
     limitations: list[str]
 
 
