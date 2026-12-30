@@ -151,8 +151,8 @@ def _report_response(report: StoredReport) -> PrivateReport:
     return PrivateReport(
         analysis_id=report.id,
         status="REPORT_AVAILABLE",
-        created_at=report.created_at,
-        expires_at=report.expires_at,
+        created_at=report.created_at.replace(tzinfo=report.created_at.tzinfo or __import__("datetime").timezone.utc),
+        expires_at=report.expires_at.replace(tzinfo=report.expires_at.tzinfo or __import__("datetime").timezone.utc),
         image=ImageInspection(**report.image_facts),
         provenance=C2PAInspection(**report.provenance),
         limitations=[
