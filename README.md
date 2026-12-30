@@ -21,9 +21,9 @@ TruthLens is an early MVP, not a production authenticity detector.
 - **Container stack:** Dockerfiles, Nginx same-origin API proxy, PostgreSQL Compose setup, Alembic migration and a 15-minute report-expiry cleanup service are included for local/private staging; no public deployment is configured.
 - **API abuse control:** Nginx first-layer per-IP limit (30 requests/minute, burst 15).
 - **AI detector evaluation:** offline dataset governance and metrics CLI are included, but no AI detector model or user-facing AI verdict is enabled.
-- **Not implemented:** AI-image/deepfake inference, audio/video analysis, full user accounts, production TLS/hosting and production security review.
+- **Audio/video inspection:** restricted FFprobe endpoint returns technical stream facts only; no audio/video deepfake inference is enabled.\n- **Not implemented:** AI-image/deepfake inference, audio/video deepfake inference, full user accounts, production TLS/hosting and production security review.
 
-The current image inspection reports deterministic file properties and optional provenance evidence only. It cannot determine whether an image is AI-generated, manipulated, or truthful.
+The current image inspection reports deterministic file properties and optional provenance evidence; audio/video inspection reports technical stream properties only. None of these checks determines whether media is AI-generated, manipulated, or truthful.
 
 ## Stack
 - Frontend: React, TypeScript, Vite
