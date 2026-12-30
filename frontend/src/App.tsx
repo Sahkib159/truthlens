@@ -516,6 +516,7 @@ export default function App() {
               </> : <>
                 <span>{report.media_type.toUpperCase()} · {report.media.format_name || "—"}</span>
                 <span>{mediaStatusMessage(report.media, t)}</span>
+                {report.provenance && <span>{provenanceMessage(report.provenance, t)}</span>}
                 <span>{t.mediaDuration}: {report.media.duration_seconds === null ? "—" : formatDuration(report.media.duration_seconds, language)}</span>
               </>}
               <span>{t.reportId}: {report.analysis_id}</span>
