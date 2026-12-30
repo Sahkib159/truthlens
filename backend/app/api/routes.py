@@ -8,12 +8,16 @@ from sqlmodel import Session
 
 from app.db import get_session
 from app.models.report import StoredReport
+from app.models.media_report import StoredMediaReport
 from app.schemas.analysis import (
     AnalysisAccepted,
     AnalysisStatus,
     C2PAInspection,
     ImageInspection,
     MediaInspection,
+    MediaReportCreated,
+    PrivateMediaReport,
+    MediaReportDeleted,
     PrivateReport,
     ReportCreated,
     ReportDeleted,
@@ -22,7 +26,7 @@ from app.services.media_validation import LIMITS, validate_media
 from app.services.image_inspection import inspect_image_bytes
 from app.services.media_probe import probe_media_bytes
 from app.services.c2pa_inspection import inspect_c2pa_bytes
-from app.services.private_reports import (
+from app.services.private_media_reports import (\n    create_private_media_report,\n    delete_authorized_media_report,\n    get_authorized_media_report,\n)\nfrom app.services.private_reports import (
     cleanup_expired_reports,
     create_private_report,
     delete_authorized_report,
@@ -81,24 +85,30 @@ async def _read_validated_image(file: UploadFile) -> tuple[bytes, str, int]:
 
 
 
+
 @router.post("/analyses/media/inspect", response_model=MediaInspection)
 async def inspect_uploaded_media(file: UploadFile = File(...)) -> MediaInspection:
     """Inspect technical audio/video stream properties without storing media."""
     try:
-        intake = await validate_media(file)
-        media_type = str(intake["media_type"])
-        if media_type not in {"audio", "video"}:
-            raise HTTPException(status_code=400, detail="This endpoint accepts audio and video only.")
-        await file.seek(0)
-        data = await file.read(LIMITS[media_type] + 1)
-        if len(data) != int(intake["size_bytes"]):
-            raise HTTPException(status_code=400, detail="Upload size changed during inspection.")
-        result = probe_media_bytes(data, file.filename or "", media_type)
-        return MediaInspection(**result)
+        data, media_type, _ = await _read_validated_media(file)
+        return MediaInspection(**probe_media_bytes(data, file.filename or "", media_type))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     finally:
         await file.close()
+
+
+
+async def _read_validated_media(file: UploadFile) -> tuple[bytes, str, int]:
+    intake = await validate_media(file)
+    media_type = str(intake["media_type"])
+    if media_type not in {"audio", "video"}:
+        raise HTTPException(status_code=400, detail="This endpoint accepts audio and video only.")
+    await file.seek(0)
+    data = await file.read(LIMITS[media_type] + 1)
+    if len(data) != int(intake["size_bytes"]):
+        raise HTTPException(status_code=400, detail="Upload size changed during inspection.")
+    return data, media_type, int(intake["size_bytes"])
 
 
 @router.post("/analyses/image/inspect", response_model=ImageInspection)
@@ -184,6 +194,88 @@ def _report_response(report: StoredReport) -> PrivateReport:
             "A missing Content Credential is not evidence that an image is fake.",
         ],
     )
+
+
+
+@router.post("/analyses/media/report", response_model=MediaReportCreated, status_code=201)
+async def create_media_report(
+    file: UploadFile = File(...),
+    session: Session = Depends(get_session),
+) -> MediaReportCreated:
+    """Create a token-protected report with technical media facts only."""
+    try:
+        data, media_type, _ = await _read_validated_media(file)
+        media_facts = probe_media_bytes(data, file.filename or "", media_type)
+        retention_hours = int(os.getenv("REPORT_RETENTION_HOURS", "24"))
+        cleanup_expired_reports(session)
+        report, token = create_private_media_report(
+            session,
+            media_type,
+            media_facts,
+            retention_hours=retention_hours,
+        )
+        return MediaReportCreated(
+            analysis_id=report.id,
+            access_token=token,
+            status="REPORT_CREATED",
+            created_at=report.created_at.replace(tzinfo=report.created_at.tzinfo or timezone.utc),
+            expires_at=report.expires_at.replace(tzinfo=report.expires_at.tzinfo or timezone.utc),
+            media_type=media_type,
+            media=MediaInspection(**media_facts),
+            limitations=[
+                "This report contains technical audio/video properties only; it does not detect AI generation or manipulation.",
+                "The original uploaded media is not stored. Only bounded technical facts are retained.",
+                "The access token is shown once. Save it privately to reopen or delete this report.",
+                "The Docker Compose cleanup service removes expired image and media reports every 15 minutes.",
+                "This token-based access is not a full user account or production authentication system.",
+            ],
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    finally:
+        await file.close()
+
+
+def _media_report_response(report: StoredMediaReport) -> PrivateMediaReport:
+    return PrivateMediaReport(
+        analysis_id=report.id,
+        status="REPORT_AVAILABLE",
+        created_at=report.created_at.replace(tzinfo=report.created_at.tzinfo or timezone.utc),
+        expires_at=report.expires_at.replace(tzinfo=report.expires_at.tzinfo or timezone.utc),
+        media_type=report.media_type,
+        media=MediaInspection(**report.media_facts),
+        limitations=[
+            "This report contains technical audio/video properties only; it does not detect AI generation or manipulation.",
+            "The original uploaded media is not stored.",
+        ],
+    )
+
+
+@router.get("/analyses/media/reports/{report_id}", response_model=PrivateMediaReport)
+def get_media_report(
+    report_id: str,
+    authorization: Annotated[str | None, Header()] = None,
+    session: Session = Depends(get_session),
+) -> PrivateMediaReport:
+    token = authorization[7:].strip() if authorization and authorization.lower().startswith("bearer ") else None
+    report = get_authorized_media_report(session, report_id, token)
+    if report is None:
+        raise HTTPException(status_code=404, detail="Report not found or access denied.")
+    return _media_report_response(report)
+
+
+@router.delete("/analyses/media/reports/{report_id}", response_model=MediaReportDeleted)
+def delete_media_report(
+    report_id: str,
+    authorization: Annotated[str | None, Header()] = None,
+    session: Session = Depends(get_session),
+) -> MediaReportDeleted:
+    token = authorization[7:].strip() if authorization and authorization.lower().startswith("bearer ") else None
+    report = get_authorized_media_report(session, report_id, token)
+    if report is None:
+        raise HTTPException(status_code=404, detail="Report not found or access denied.")
+    delete_authorized_media_report(session, report)
+    return MediaReportDeleted(analysis_id=report_id, status="DELETED")
 
 
 @router.get("/analyses/{analysis_id}", response_model=PrivateReport)
