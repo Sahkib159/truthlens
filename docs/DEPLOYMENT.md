@@ -44,7 +44,8 @@ docker compose down -v
 - POSTGRES_PASSWORD: required; never commit a real value.
 - REPORT_RETENTION_HOURS: 1–168, defaults to 24.
 - DATABASE_URL: set by Compose to PostgreSQL; local non-container development defaults to SQLite.
-- VITE_API_BASE_URL: set to /api/v1 for the same-origin Nginx proxy.\n- Nginx applies a per-IP API limit of 30 requests/minute with a burst of 15; excess requests receive HTTP 429. This is a first-layer limit, not a distributed WAF.
+- VITE_API_BASE_URL: set to /api/v1 for the same-origin Nginx proxy.
+- Nginx applies a per-IP API limit of 30 requests/minute with a burst of 15; excess requests receive HTTP 429. This is a first-layer limit, not a distributed WAF.
 
 ## Production checklist
 
