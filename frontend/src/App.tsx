@@ -448,6 +448,7 @@ export default function App() {
               {!loading && <span aria-hidden="true">→</span>}
             </button>
             {file && getMediaKind(file) === "image" && <button className="text-button" disabled={provenanceLoading} onClick={inspectProvenance}>{provenanceLoading ? t.provenanceLoading : t.provenanceAction}</button>}
+            {file && getMediaKind(file) !== "image" && <button className="text-button" disabled={provenanceLoading} onClick={inspectMediaProvenance}>{provenanceLoading ? t.provenanceLoading : t.mediaProvenanceAction}</button>}
             {file && getMediaKind(file) === "image" && <button className="text-button" disabled={reportLoading} onClick={createPrivateReport}>{reportLoading ? t.savingReport : t.saveReport}</button>}
             {file && getMediaKind(file) !== "image" && <button className="text-button" disabled={reportLoading} onClick={createPrivateMediaReport}>{reportLoading ? t.savingReport : t.saveReport}</button>}
             {file && <button className="text-button" onClick={reset}>{t.clear}</button>}
@@ -500,6 +501,7 @@ export default function App() {
             </div>
           )}
           {provenance && <div className="provenance-result" aria-live="polite"><strong>{provenanceMessage(provenance, t)}</strong>{provenance.validation_state && <span>Validation state: {provenance.validation_state}</span>}{provenance.validation_codes.length > 0 && <small>{provenance.validation_codes.join(" · ")}</small>}<ul>{provenance.limitations.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
+          {mediaProvenance && <div className="provenance-result" aria-live="polite"><strong>{provenanceMessage(mediaProvenance, t)}</strong>{mediaProvenance.validation_state && <span>Validation state: {mediaProvenance.validation_state}</span>}{mediaProvenance.validation_codes.length > 0 && <small>{mediaProvenance.validation_codes.join(" · ")}</small>}<ul>{mediaProvenance.limitations.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
           <div className="private-report-box">
             <h3>{t.reportTitle}</h3><p>{t.reportPrivacy}</p>
             <label>{t.reportKind}<select value={reportKind} onChange={(event) => setReportKind(event.target.value as ReportKind)}><option value="image">{t.imageReport}</option><option value="media">{t.mediaReport}</option></select></label>
@@ -564,6 +566,7 @@ function provenanceMessage(result: Provenance, t: typeof copy.bn) {
   if (result.status === "NO_CREDENTIALS_FOUND") return t.provenanceNone;
   if (result.status === "VERIFIER_UNAVAILABLE") return t.provenanceUnavailable;
   if (result.status === "VERIFICATION_ERROR") return t.provenanceError;
+  if (result.status === "UNSUPPORTED_FORMAT") return t.provenanceUnsupported;
   if (result.validation_state === "Trusted") return t.stateTrusted;
   if (result.validation_state === "Valid") return t.stateValid;
   if (result.validation_state === "Invalid") return t.stateInvalid;
