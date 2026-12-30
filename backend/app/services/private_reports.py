@@ -15,6 +15,10 @@ def utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _aware_utc(value: datetime) -> datetime:
+    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+
+
 def hash_access_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
@@ -52,7 +56,7 @@ def get_authorized_report(
     report = session.get(StoredReport, report_id)
     if report is None:
         return None
-    if report.expires_at <= utc_now():
+    if _aware_utc(report.expires_at) <= utc_now():
         session.delete(report)
         session.commit()
         return None
