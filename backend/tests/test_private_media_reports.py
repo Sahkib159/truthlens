@@ -114,6 +114,7 @@ def test_media_report_persists_only_facts_and_token_hash(client):
     assert stored.access_token_hash != payload["access_token"]
     assert len(stored.access_token_hash) == 64
     assert stored.media_type == "video"
+    assert stored.provenance["status"] == "NO_CREDENTIALS_FOUND"
     assert "family-video.mp4" not in str(stored.media_facts)
     assert video_bytes()[:8].hex() not in str(stored.media_facts)
     assert "tags" not in stored.media_facts
