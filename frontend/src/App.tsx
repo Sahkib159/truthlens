@@ -334,7 +334,8 @@ export default function App() {
     if (!report || !reportToken || reportLoading) return;
     setReportLoading(true); setError("");
     try {
-      const reportPath = reportKind === "media" ? "/analyses/media/reports/" : "/analyses/";
+      const isMediaReport = !("image" in report);
+      const reportPath = isMediaReport ? "/analyses/media/reports/" : "/analyses/";
       const response = await fetch(API_BASE + reportPath + encodeURIComponent(report.analysis_id), { method: "DELETE", headers: { Authorization: "Bearer " + reportToken } });
       if (!response.ok) throw new Error(t.reportExpired);
       setReport(null); setReportToken(""); setReportIdInput(""); setReportTokenInput("");
