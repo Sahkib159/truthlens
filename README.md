@@ -17,11 +17,11 @@ TruthLens is an early MVP, not a production authenticity detector.
 - **Web UI:** Bengali-first responsive React interface for selecting an image, audio file or video and viewing technical inspection results.
 - **Image inspection:** returns file format, dimensions, color mode, size and SHA-256 fingerprint.
 - **C2PA provenance:** optional read-only Content Credentials summary; install backend/requirements-c2pa.txt to enable it.
-- **Private image reports:** on explicit request, saves only image facts and a bounded C2PA summary; original image bytes are never stored. Reports require a one-time bearer token and expire after 24 hours by default.
+- **Private media reports:** on explicit request, saves only image facts/C2PA summary or bounded audio/video technical facts; original media bytes are never stored. Reports require a one-time bearer token and expire after 24 hours by default.
 - **Container stack:** Dockerfiles, Nginx same-origin API proxy, PostgreSQL Compose setup, Alembic migration and a 15-minute report-expiry cleanup service are included for local/private staging; no public deployment is configured.
 - **API abuse control:** Nginx first-layer per-IP limit (30 requests/minute, burst 15).
 - **AI detector evaluation:** offline dataset governance and metrics CLI are included, but no AI detector model or user-facing AI verdict is enabled.
-- **Audio/video inspection:** restricted FFprobe endpoint returns technical stream facts only; no audio/video deepfake inference is enabled.
+- **Audio/video inspection:** restricted FFprobe endpoint returns technical stream facts only; private reports can save those facts without retaining media. No audio/video deepfake inference is enabled.
 - **Not implemented:** AI-image/deepfake inference, audio/video deepfake inference, full user accounts, production TLS/hosting and production security review.
 
 The current image inspection reports deterministic file properties and optional provenance evidence; audio/video inspection reports technical stream properties only. None of these checks determines whether media is AI-generated, manipulated, or truthful.
