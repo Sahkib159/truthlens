@@ -6,7 +6,7 @@ from typing import Any
 
 LIMITATIONS = [
     "Content Credentials provide provenance and integrity evidence, not proof that depicted events or claims are true.",
-    "Missing credentials do not mean an image is fake; many genuine images have no Content Credentials.",
+    "Missing credentials do not mean media is fake; many genuine assets have no Content Credentials.",
     "Trust depends on the verifier's configured trust policy and available trust data.",
 ]
 
@@ -28,10 +28,26 @@ def _validation_codes(value: Any, *, depth: int = 0) -> list[str]:
     return list(dict.fromkeys(found))[:25]
 
 
+SUPPORTED_MIME_TYPES = {
+    "image/jpeg", "image/png", "image/webp",
+    "audio/wav", "audio/mpeg", "audio/mp4",
+    "video/mp4", "video/quicktime",
+}
+
+
 def inspect_c2pa_bytes(data: bytes, mime_type: str) -> dict[str, Any]:
-    """Read C2PA credentials without signing, storing, or fetching remote manifests."""
+    """Read supported C2PA credentials without signing or remote manifest fetching."""
     if not data:
-        raise ValueError("The uploaded image is empty.")
+        raise ValueError("The uploaded media is empty.")
+    if mime_type not in SUPPORTED_MIME_TYPES:
+        return {
+            "status": "UNSUPPORTED_FORMAT",
+            "credential_present": None,
+            "manifest_count": 0,
+            "validation_state": None,
+            "validation_codes": [],
+            "limitations": LIMITATIONS,
+        }
 
     try:
         c2pa = importlib.import_module("c2pa")
