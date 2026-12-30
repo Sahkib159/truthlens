@@ -7,6 +7,7 @@ from uuid import uuid4
 from sqlmodel import Session, delete, select
 
 from app.models.report import StoredReport
+from app.models.media_report import StoredMediaReport
 
 RETENTION_HOURS = 24
 
@@ -77,11 +78,14 @@ def delete_authorized_report(
 
 def cleanup_expired_reports(session: Session) -> int:
     now = utc_now()
-    expired = session.exec(
+    expired_images = session.exec(
         select(StoredReport).where(StoredReport.expires_at <= now)
     ).all()
-    count = len(expired)
-    for report in expired:
+    expired_media = session.exec(
+        select(StoredMediaReport).where(StoredMediaReport.expires_at <= now)
+    ).all()
+    count = len(expired_images) + len(expired_media)
+    for report in [*expired_images, *expired_media]:
         session.delete(report)
     session.commit()
     return count
