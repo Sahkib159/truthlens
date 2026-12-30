@@ -13,3 +13,4 @@ class StoredMediaReport(SQLModel, table=True):
     expires_at: datetime = Field(sa_column=Column(DateTime(timezone=True), nullable=False, index=True))
     media_type: str = Field(max_length=8)
     media_facts: dict = Field(sa_column=Column(JSON, nullable=False))
+    provenance: dict | None = Field(default=None, sa_column=Column(JSON, nullable=True))
