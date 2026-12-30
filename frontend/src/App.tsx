@@ -11,6 +11,14 @@ type Inspection = {
   limitations: string[];
 };
 
+type Provenance = {
+  status: "CREDENTIALS_FOUND" | "NO_CREDENTIALS_FOUND" | "VERIFIER_UNAVAILABLE" | "VERIFICATION_ERROR";
+  credential_present: boolean | null;
+  manifest_count: number;
+  validation_state: string | null;
+  validation_codes: string[];
+  limitations: string[];
+};
 type Language = "bn" | "en";
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1").replace(/\/$/, "");
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -26,6 +34,15 @@ const copy = {
     choose: "ছবি নির্বাচন করুন",
     inspect: "ছবির তথ্য পরীক্ষা করুন",
     inspecting: "পরীক্ষা হচ্ছে…",
+    provenanceAction: "Content Credentials পরীক্ষা করুন",
+    provenanceLoading: "উৎস-তথ্য পরীক্ষা হচ্ছে…",
+    provenanceFound: "Content Credentials পাওয়া গেছে।",
+    provenanceNone: "কোনো Content Credentials পাওয়া যায়নি। এর মানে ছবি নকল নয়।",
+    provenanceUnavailable: "C2PA verifier ইনস্টল করা নেই।",
+    provenanceError: "উৎস-তথ্য নির্ভরযোগ্যভাবে পরীক্ষা করা যায়নি।",
+    stateTrusted: "Verifier-এর trust policy অনুযায়ী credential trusted; ছবির দাবি সত্য প্রমাণিত হয় না।",
+    stateValid: "Cryptographic validation সফল, তবে signer trusted নাও হতে পারে।",
+    stateInvalid: "Credential validation ব্যর্থ হয়েছে।",
     result: "ছবির ফাইল-তথ্য",
     format: "ফরম্যাট",
     dimensions: "ছবির মাপ",
@@ -53,6 +70,15 @@ const copy = {
     choose: "Choose image",
     inspect: "Inspect image properties",
     inspecting: "Inspecting…",
+    provenanceAction: "Check Content Credentials",
+    provenanceLoading: "Checking provenance…",
+    provenanceFound: "Content Credentials were found.",
+    provenanceNone: "No Content Credentials were found. This does not mean the image is fake.",
+    provenanceUnavailable: "The optional C2PA verifier is not installed.",
+    provenanceError: "The provenance information could not be reliably inspected.",
+    stateTrusted: "The credential is trusted under this verifier’s trust policy; this does not prove the image’s claims are true.",
+    stateValid: "Cryptographic validation passed, but the signer may not be trusted.",
+    stateInvalid: "Credential validation failed.",
     result: "Image file properties",
     format: "Format",
     dimensions: "Dimensions",
@@ -83,7 +109,7 @@ export default function App() {
   const [language, setLanguage] = useState<Language>("bn");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
-  const [result, setResult] = useState<Inspection | null>(null);
+  const [result, setResult] = useState<Inspection | null>(null);\n  const [provenance, setProvenance] = useState<Provenance | null>(null);\n  const [provenanceLoading, setProvenanceLoading] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -275,6 +301,6 @@ export default function App() {
   );
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
+function provenanceMessage(result: Provenance, t: typeof copy.bn) {\n  if (result.status === "NO_CREDENTIALS_FOUND") return t.provenanceNone;\n  if (result.status === "VERIFIER_UNAVAILABLE") return t.provenanceUnavailable;\n  if (result.status === "VERIFICATION_ERROR") return t.provenanceError;\n  if (result.validation_state === "Trusted") return t.stateTrusted;\n  if (result.validation_state === "Valid") return t.stateValid;\n  if (result.validation_state === "Invalid") return t.stateInvalid;\n  return t.provenanceFound;\n}\n\nfunction Fact({ label, value }: { label: string; value: string }) {
   return <div className="fact-card"><span className="fact-label">{label}</span><strong>{value}</strong></div>;
 }
