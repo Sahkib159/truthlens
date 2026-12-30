@@ -4,7 +4,8 @@ This repository includes a Docker Compose stack for a reproducible local or priv
 
 ## Requirements
 
-- Docker Engine with the Compose plugin.\n- The backend image installs FFmpeg/FFprobe; local non-container development must install FFmpeg separately.
+- Docker Engine with the Compose plugin.
+- The backend image installs FFmpeg/FFprobe; local non-container development must install FFmpeg separately.
 - A strong local password for PostgreSQL. Use letters and numbers for the local Compose password unless you URL-encode special characters.
 
 ## Start
