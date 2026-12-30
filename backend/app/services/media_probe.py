@@ -47,7 +47,6 @@ def probe_media_bytes(data: bytes, filename: str, media_type: str) -> dict[str, 
     command = [
         os.getenv("FFPROBE_BINARY", "ffprobe"),
         "-v", "error",
-        "-nostdin",
         "-protocol_whitelist", "pipe",
         "-format_whitelist", FORMAT_WHITELIST,
         "-probesize", "5000000",
