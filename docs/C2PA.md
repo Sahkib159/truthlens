@@ -40,3 +40,9 @@ This initial adapter returns only a bounded summary (manifest count, validation 
 ## Runtime notes
 
 The SDK wraps a native Rust library. Test installation and runtime compatibility on each deployment platform before enabling it publicly. Production deployments still need worker isolation, resource/time limits, rate limiting and a security review.
+
+## Official references
+
+- CAI Python SDK: https://opensource.contentauthenticity.org/docs/sdk-repos/c2pa-python/
+- Supported media formats: https://opensource.contentauthenticity.org/docs/sdk-repos/c2pa-python/docs/supported-formats/
+- Manifest validation states: https://opensource.contentauthenticity.org/docs/manifest/reading/manifest-validation/
