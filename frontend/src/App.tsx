@@ -19,22 +19,70 @@ type Provenance = {
   validation_codes: string[];
   limitations: string[];
 };
+type MediaStream = {
+  codec_type: "audio" | "video";
+  codec_name: string | null;
+  width: number | null;
+  height: number | null;
+  sample_rate: number | null;
+  channels: number | null;
+};
+type MediaInspection = {
+  status: "INSPECTED" | "PROBE_UNAVAILABLE" | "PROBE_TIMEOUT" | "PROBE_ERROR";
+  media_type: "audio" | "video";
+  format_name: string | null;
+  duration_seconds: number | null;
+  size_bytes: number;
+  sha256: string;
+  streams: MediaStream[];
+  limitations: string[];
+};
+type MediaKind = "image" | "audio" | "video";
 type PrivateReport = { analysis_id: string; status: "REPORT_AVAILABLE" | "REPORT_CREATED"; created_at: string; expires_at: string; image: Inspection; provenance: Provenance; limitations: string[]; };
 type CreatedReport = PrivateReport & { access_token: string };
 type Language = "bn" | "en";
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1").replace(/\/$/, "");
-const MAX_BYTES = 10 * 1024 * 1024;
-const ACCEPTED = ["image/jpeg", "image/png", "image/webp"];
+const MAX_BYTES: Record<MediaKind, number> = {
+  image: 10 * 1024 * 1024,
+  audio: 20 * 1024 * 1024,
+  video: 50 * 1024 * 1024,
+};
+const ACCEPTED_EXTENSIONS: Record<MediaKind, string[]> = {
+  image: ["jpg", "jpeg", "png", "webp"],
+  audio: ["wav", "mp3", "m4a"],
+  video: ["mp4", "mov", "webm"],
+};
+function getMediaKind(file: File | null): MediaKind | null {
+  if (!file) return null;
+  const extension = file.name.toLowerCase().split(".").pop() || "";
+  if (ACCEPTED_EXTENSIONS.image.includes(extension)) return "image";
+  if (ACCEPTED_EXTENSIONS.audio.includes(extension)) return "audio";
+  if (ACCEPTED_EXTENSIONS.video.includes(extension)) return "video";
+  return null;
+}
 
 const copy = {
   bn: {
     eyebrow: "পরিবারের জন্য সহজ মিডিয়া যাচাই",
     title: "দেখুন। বুঝুন। তারপর শেয়ার করুন।",
     intro: "কোনো ছবি নিয়ে সন্দেহ হলে, আগে ছবিটির কিছু নির্ভরযোগ্য ফাইল-তথ্য পরীক্ষা করুন।",
-    uploadTitle: "একটি ছবি নির্বাচন করুন",
-    uploadHint: "JPG, PNG অথবা WebP · সর্বোচ্চ ১০ MB",
-    choose: "ছবি নির্বাচন করুন",
+    uploadTitle: "ছবি, অডিও বা ভিডিও নির্বাচন করুন",
+    uploadHint: "JPG/PNG/WebP · ১০ MB · WAV/MP3/M4A · ২০ MB · MP4/MOV/WebM · ৫০ MB",
+    choose: "মিডিয়া নির্বাচন করুন",
     inspect: "ছবির তথ্য পরীক্ষা করুন",
+    inspectMedia: "অডিও/ভিডিওর তথ্য পরীক্ষা করুন",
+    mediaResult: "অডিও/ভিডিওর ফাইল-তথ্য",
+    mediaDuration: "সময়",
+    mediaCodec: "কোডেক",
+    mediaResolution: "রেজোলিউশন",
+    mediaSampleRate: "Sample rate",
+    mediaChannels: "চ্যানেল",
+    mediaDisclaimer: "এটি শুধু অডিও/ভিডিওর কারিগরি তথ্য দেখায়; deepfake বা AI-তৈরি কনটেন্ট শনাক্ত করে না।",
+    mediaUnavailable: "এই সার্ভারে FFprobe চালু নেই।",
+    mediaTimeout: "নির্ধারিত সময়ের মধ্যে ফাইল পরীক্ষা করা যায়নি।",
+    mediaError: "ফাইলের কারিগরি তথ্য পড়া যায়নি।",
+    invalidType: "সমর্থিত JPG, PNG, WebP, WAV, MP3, M4A, MP4, MOV বা WebM নির্বাচন করুন।",
+    tooLarge: "ফাইলের আকার নির্ধারিত সীমা অতিক্রম করেছে.",
     inspecting: "পরীক্ষা হচ্ছে…",
     provenanceAction: "Content Credentials পরীক্ষা করুন",
     saveReport: "ব্যক্তিগত রিপোর্ট তৈরি করুন", savingReport: "রিপোর্ট তৈরি হচ্ছে…", reportTitle: "আপনার ব্যক্তিগত রিপোর্ট", reportId: "রিপোর্ট আইডি", reportToken: "গোপন অ্যাক্সেস টোকেন", copyToken: "টোকেন কপি করুন", openReport: "রিপোর্ট খুলুন", deleteReport: "রিপোর্ট মুছুন", reportSaved: "রিপোর্ট তৈরি হয়েছে। টোকেনটি নিরাপদে সংরক্ষণ করুন—পরে আর দেখানো হবে না।", reportExpired: "রিপোর্টের মেয়াদ শেষ বা অ্যাক্সেস টোকেন ভুল।", reportPrivacy: "মূল ছবি সংরক্ষণ করা হয় না। শুধু সীমিত রিপোর্ট তথ্য সর্বোচ্চ ২৪ ঘণ্টা রাখা হয়।", reportTokenHint: "পেজ রিফ্রেশ করলে টোকেন হারিয়ে যাবে। আবার খুলতে আইডি ও টোকেন লিখুন.",
@@ -54,10 +102,8 @@ const copy = {
     hash: "SHA-256 ফিঙ্গারপ্রিন্ট",
     limitations: "এই পরীক্ষার সীমাবদ্ধতা",
     disclaimer: "গুরুত্বপূর্ণ: এটি AI-তৈরি বা সম্পাদিত ছবি শনাক্ত করে না। শুধু ফাইলের কিছু তথ্য দেখায়।",
-    privacy: "মূল ছবি সংরক্ষণ করা হয় না। ব্যক্তিগত রিপোর্ট তৈরি করলে শুধু সীমিত ফাইল-তথ্য সর্বোচ্চ ২৪ ঘণ্টা রাখা হয়।",
-    error: "ছবিটি পরীক্ষা করা যায়নি। আবার চেষ্টা করুন।",
-    invalidType: "শুধু JPG, PNG বা WebP ছবি ব্যবহার করুন।",
-    tooLarge: "ছবির আকার ১০ MB-এর কম হতে হবে।",
+    privacy: "মূল মিডিয়া সংরক্ষণ করা হয় না। ব্যক্তিগত ইমেজ রিপোর্ট তৈরি করলে শুধু সীমিত তথ্য সর্বোচ্চ ২৪ ঘণ্টা রাখা হয়।",
+    error: "মিডিয়াটি পরীক্ষা করা যায়নি। আবার চেষ্টা করুন।",
     clear: "নতুন ছবি নিন",
     language: "English",
     waiting: "এখনও কোনো ছবি পরীক্ষা করা হয়নি।",
@@ -68,10 +114,23 @@ const copy = {
     eyebrow: "Simple media checks for families",
     title: "Look closer. Understand. Then share.",
     intro: "If an image seems suspicious, start by checking a few reliable file properties.",
-    uploadTitle: "Choose an image",
-    uploadHint: "JPG, PNG or WebP · up to 10 MB",
-    choose: "Choose image",
+    uploadTitle: "Choose an image, audio or video file",
+    uploadHint: "JPG/PNG/WebP · 10 MB · WAV/MP3/M4A · 20 MB · MP4/MOV/WebM · 50 MB",
+    choose: "Choose media",
     inspect: "Inspect image properties",
+    inspectMedia: "Inspect audio/video properties",
+    mediaResult: "Audio/video file properties",
+    mediaDuration: "Duration",
+    mediaCodec: "Codec",
+    mediaResolution: "Resolution",
+    mediaSampleRate: "Sample rate",
+    mediaChannels: "Channels",
+    mediaDisclaimer: "This reports technical audio/video properties only; it does not detect deepfakes or AI-generated media.",
+    mediaUnavailable: "FFprobe is not available on this server.",
+    mediaTimeout: "The media could not be inspected within the time limit.",
+    mediaError: "The technical media information could not be read.",
+    invalidType: "Choose a supported JPG, PNG, WebP, WAV, MP3, M4A, MP4, MOV or WebM file.",
+    tooLarge: "The file exceeds the size limit for this media type.",
     inspecting: "Inspecting…",
     provenanceAction: "Check Content Credentials",
     saveReport: "Create private report", savingReport: "Creating report…", reportTitle: "Your private report", reportId: "Report ID", reportToken: "Secret access token", copyToken: "Copy token", openReport: "Open report", deleteReport: "Delete report", reportSaved: "Report created. Save this token securely now—it will not be shown again.", reportExpired: "The report expired or the access token is incorrect.", reportPrivacy: "The original image is not stored. Only limited report facts are retained for up to 24 hours.", reportTokenHint: "Refreshing this page clears the token. Enter the ID and token to reopen your report.",
@@ -91,10 +150,8 @@ const copy = {
     hash: "SHA-256 fingerprint",
     limitations: "Limits of this check",
     disclaimer: "Important: this does not detect AI-generated or manipulated images. It only reports file properties.",
-    privacy: "The original image is not stored. If you create a private report, only limited file facts are retained for up to 24 hours.",
-    error: "The image could not be inspected. Please try again.",
-    invalidType: "Please use a JPG, PNG or WebP image.",
-    tooLarge: "The image must be smaller than 10 MB.",
+    privacy: "Original media is not stored. If you create a private image report, only limited facts are retained for up to 24 hours.",
+    error: "The media could not be inspected. Please try again.",
     clear: "Choose another image",
     language: "বাংলা",
     waiting: "No image has been inspected yet.",
