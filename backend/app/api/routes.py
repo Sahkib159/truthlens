@@ -44,7 +44,7 @@ async def validate_upload(file: UploadFile = File(...)) -> AnalysisAccepted:
     )
 
 
-async def _read_validated_image(file: UploadFile) -> tuple[bytes, str, str]:
+async def _read_validated_image(file: UploadFile) -> tuple[bytes, str, int]:
     intake = await validate_media(file)
     if intake["media_type"] != "image":
         raise HTTPException(status_code=400, detail="This endpoint accepts images only.")
@@ -59,7 +59,7 @@ async def _read_validated_image(file: UploadFile) -> tuple[bytes, str, str]:
     }.get(extension)
     if mime_type is None:
         raise HTTPException(status_code=400, detail="Unsupported image format.")
-    return data, mime_type, str(intake["size_bytes"])
+    return data, mime_type, int(intake["size_bytes"])
 
 
 @router.post("/analyses/image/inspect", response_model=ImageInspection)
@@ -68,7 +68,7 @@ async def inspect_uploaded_image(file: UploadFile = File(...)) -> ImageInspectio
     try:
         data, _, size_bytes = await _read_validated_image(file)
         result = inspect_image_bytes(data)
-        result["size_bytes"] = int(size_bytes)
+        result["size_bytes"] = size_bytes
         return ImageInspection(**result)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
