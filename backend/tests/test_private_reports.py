@@ -10,7 +10,7 @@ from app.api import routes
 from app.db import get_session
 from app.main import app
 from app.models.report import StoredReport
-from app.services.private_reports import utc_now
+from app.services.private_reports import cleanup_expired_reports, utc_now
 
 
 @pytest.fixture
@@ -62,6 +62,11 @@ def create_report(client: TestClient) -> dict:
     return payload
 
 
+def _session_from_override():
+    generator = app.dependency_overrides[get_session]()
+    return generator, next(generator)
+
+
 def test_report_creation_returns_one_time_token_and_facts_only(client):
     payload = create_report(client)
     assert payload["image"]["format"] == "PNG"
@@ -95,9 +100,7 @@ def test_report_deletion_requires_token_and_removes_record(client):
 
 def test_expired_report_is_not_readable_and_is_deleted(client):
     payload = create_report(client)
-    override = app.dependency_overrides[get_session]
-    generator = override()
-    session = next(generator)
+    generator, session = _session_from_override()
     report = session.get(StoredReport, payload["analysis_id"])
     assert report is not None
     report.expires_at = utc_now() - timedelta(minutes=1)
@@ -107,6 +110,23 @@ def test_expired_report_is_not_readable_and_is_deleted(client):
     headers = {"Authorization": f"Bearer {payload['access_token']}"}
     response = client.get(f"/api/v1/analyses/{payload['analysis_id']}", headers=headers)
     assert response.status_code == 404
+
+
+def test_cleanup_job_removes_expired_rows_and_preserves_active_rows(client):
+    expired = create_report(client)
+    active = create_report(client)
+    generator, session = _session_from_override()
+    row = session.get(StoredReport, expired["analysis_id"])
+    assert row is not None
+    row.expires_at = utc_now() - timedelta(minutes=1)
+    session.add(row)
+    session.commit()
+
+    deleted = cleanup_expired_reports(session)
+    assert deleted == 1
+    assert session.get(StoredReport, expired["analysis_id"]) is None
+    assert session.get(StoredReport, active["analysis_id"]) is not None
+    generator.close()
 
 
 def test_invalid_retention_is_rejected(client, monkeypatch):
@@ -120,9 +140,7 @@ def test_invalid_retention_is_rejected(client, monkeypatch):
 
 def test_database_stores_only_hash_and_bounded_report_facts(client):
     payload = create_report(client)
-    override = app.dependency_overrides[get_session]
-    generator = override()
-    session = next(generator)
+    generator, session = _session_from_override()
     stored = session.get(StoredReport, payload["analysis_id"])
     assert stored is not None
     assert stored.access_token_hash != payload["access_token"]

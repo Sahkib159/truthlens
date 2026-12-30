@@ -19,8 +19,9 @@ TruthLens is an early MVP, not a production authenticity detector.
 - **C2PA provenance:** optional read-only Content Credentials summary; install `backend/requirements-c2pa.txt` to enable it.
 - **Upload intake:** validates supported media type and bounded file size in memory.
 - **Private image reports:** on explicit request, saves only image facts and a bounded C2PA summary; original image bytes are never stored. Reports require a one-time bearer token and expire after 24 hours by default.
-- **Container stack:** Dockerfiles, Nginx same-origin API proxy, PostgreSQL Compose setup and Alembic migration are included for local/private staging; no public deployment is configured.
-- **Not implemented:** AI-image/deepfake detection, audio/video analysis, full user accounts, scheduled expiry cleanup, production TLS/hosting and production security review.
+- **Container stack:** Dockerfiles, Nginx same-origin API proxy, PostgreSQL Compose setup, Alembic migration and a 15-minute report-expiry cleanup service are included for local/private staging; no public deployment is configured.
+- **Abuse control:** Nginx applies a first-layer per-IP API rate limit (30 requests/minute, burst 15).
+- **Not implemented:** AI-image/deepfake detection, audio/video analysis, full user accounts, production TLS/hosting and production security review.
 
 The current image inspection reports deterministic file properties only. It cannot determine whether an image is AI-generated, manipulated, or truthful.
 
