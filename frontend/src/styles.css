@@ -100,3 +100,9 @@ h1 { max-width: 600px; margin: 18px 0 12px; color: #153b35; font-size: clamp(35p
   .notice-grid { grid-template-columns: 1fr; }
   .footer { flex-direction: column; padding-bottom: 24px; }
 }
+
+.provenance-result { display: flex; flex-direction: column; gap: 8px; margin-top: 17px; padding: 15px; border: 1px solid #e2e9df; border-radius: 12px; background: #f8faf6; color: #53685d; font-size: 12px; line-height: 1.7; }
+.provenance-result strong { color: #315b4c; font-size: 13px; }
+.provenance-result span, .provenance-result small { overflow-wrap: anywhere; color: #7d8d81; }
+.provenance-result ul { margin: 0; padding-left: 18px; color: #7d8d81; font-size: 11px; }
+.text-button:disabled { opacity: .5; cursor: wait; }
