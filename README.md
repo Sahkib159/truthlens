@@ -30,7 +30,17 @@ The current image inspection reports deterministic file properties only. It cann
 - Image properties: Pillow
 - Database: SQLite by default; PostgreSQL via `DATABASE_URL`. Alembic migrations are required before production.
 
-## Docker Compose (local/private staging)\n\nCopy `.env.example` to `.env`, replace `POSTGRES_PASSWORD` with a strong local password, then run:\n\n```bash\ndocker compose up --build -d\n```\n\nOpen http://localhost:8080. See [deployment guide](docs/DEPLOYMENT.md). This is not a public deployment.\n\n## Local development
+## Docker Compose (local/private staging)
+
+Copy `.env.example` to `.env`, replace `POSTGRES_PASSWORD` with a strong local password, then run:
+
+```bash
+docker compose up --build -d
+```
+
+Open http://localhost:8080. See [deployment guide](docs/DEPLOYMENT.md). This is not a public deployment.
+
+## Local development
 
 ### Backend
 ```bash
@@ -59,7 +69,8 @@ Open http://localhost:5173. The frontend defaults to `http://localhost:8000/api/
 - [Security and privacy](docs/SECURITY.md)
 - [Validation plan](docs/VALIDATION.md)
 - [Frontend setup and limitations](frontend/README.md)
-- [C2PA setup and interpretation](docs/C2PA.md)\n- [Docker Compose deployment guide](docs/DEPLOYMENT.md)
+- [C2PA setup and interpretation](docs/C2PA.md)
+- [Docker Compose deployment guide](docs/DEPLOYMENT.md)
 
 ## Development workflow
 Issue → branch → implementation and tests → pull request → review → merge.
