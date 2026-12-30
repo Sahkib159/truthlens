@@ -1,9 +1,10 @@
 # TruthLens Web
 
-Bengali-first, responsive React interface for the current image file-inspection API.
+Bengali-first, responsive React interface for image properties, C2PA provenance and technical audio/video inspection.
 
 ## Requirements
 - Node.js 20+
+- FFmpeg/FFprobe available on the backend PATH for audio/video technical inspection (the Docker image includes it)
 - TruthLens FastAPI backend running locally
 
 ## Run locally
@@ -19,7 +20,7 @@ Open http://localhost:5173.
 The default API base is `http://localhost:8000/api/v1`. Set `VITE_API_BASE_URL` to override it.
 
 ## Current capability
-The interface uploads JPG, PNG or WebP images to `POST /analyses/image/inspect` and displays deterministic file properties. It can also call `POST /analyses/image/provenance` to show a bounded C2PA Content Credentials summary when the optional verifier is installed. It does **not** detect AI-generated images, deepfakes, or prove authenticity. The optional private report workflow stores bounded report facts (not original image bytes), uses a one-time bearer token and expires reports after 24 hours by default. Full user accounts and production deployment are not included yet.
+The interface uploads JPG, PNG or WebP images to `POST /analyses/image/inspect` and displays deterministic file properties. Audio/video uploads are sent to `POST /analyses/media/inspect` for bounded FFprobe technical stream facts only; this is not deepfake detection. It can also call `POST /analyses/image/provenance` to show a bounded C2PA Content Credentials summary when the optional verifier is installed. It does **not** detect AI-generated images, deepfakes, or prove authenticity. The optional private report workflow stores bounded report facts (not original image bytes), uses a one-time bearer token and expires reports after 24 hours by default. Full user accounts and production deployment are not included yet.
 
 
 ## Private image reports

@@ -64,3 +64,22 @@ class PrivateReport(BaseModel):
 class ReportDeleted(BaseModel):
     analysis_id: str
     status: Literal["DELETED"]
+
+class MediaStream(BaseModel):
+    codec_type: Literal["audio", "video"]
+    codec_name: str | None
+    width: int | None
+    height: int | None
+    sample_rate: int | None
+    channels: int | None
+
+
+class MediaInspection(BaseModel):
+    status: Literal["INSPECTED", "PROBE_UNAVAILABLE", "PROBE_TIMEOUT", "PROBE_ERROR"]
+    media_type: Literal["audio", "video"]
+    format_name: str | None
+    duration_seconds: float | None
+    size_bytes: int
+    sha256: str
+    streams: list[MediaStream]
+    limitations: list[str]

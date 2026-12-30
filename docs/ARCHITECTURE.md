@@ -1,8 +1,8 @@
 # Architecture
 
 ## Current implemented flow
-1. A Bengali-first React client selects an image.
-2. FastAPI validates extension, declared MIME, file signature, byte size and image decoding limits.
+1. A Bengali-first React client selects an image, audio file or video file.
+2. FastAPI validates extension, declared MIME, file signature and media-specific byte limits. Image decoders apply image-specific pixel/decompression limits.
 3. Pillow extracts format, dimensions, mode, size and SHA-256 only.
 4. The optional CAI C2PA SDK reads Content Credentials with remote manifest fetching disabled.
 5. On explicit user request, the API stores a private report containing only bounded inspection facts and a provenance summary. The original image bytes are not stored.
@@ -16,6 +16,7 @@
 - SQLModel database layer, Alembic migration, SQLite local default and PostgreSQL via psycopg
 - Docker Compose PostgreSQL, non-root API container, Nginx static frontend and cleanup service
 - Pillow image inspection
+- FFprobe audio/video technical inspection over stdin with the pipe protocol only
 - Optional CAI C2PA Python SDK
 - Offline AI-image detector evaluation CLI and dataset governance checks; no AI detector model is enabled
 

@@ -19,22 +19,70 @@ type Provenance = {
   validation_codes: string[];
   limitations: string[];
 };
+type MediaStream = {
+  codec_type: "audio" | "video";
+  codec_name: string | null;
+  width: number | null;
+  height: number | null;
+  sample_rate: number | null;
+  channels: number | null;
+};
+type MediaInspection = {
+  status: "INSPECTED" | "PROBE_UNAVAILABLE" | "PROBE_TIMEOUT" | "PROBE_ERROR";
+  media_type: "audio" | "video";
+  format_name: string | null;
+  duration_seconds: number | null;
+  size_bytes: number;
+  sha256: string;
+  streams: MediaStream[];
+  limitations: string[];
+};
+type MediaKind = "image" | "audio" | "video";
 type PrivateReport = { analysis_id: string; status: "REPORT_AVAILABLE" | "REPORT_CREATED"; created_at: string; expires_at: string; image: Inspection; provenance: Provenance; limitations: string[]; };
 type CreatedReport = PrivateReport & { access_token: string };
 type Language = "bn" | "en";
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1").replace(/\/$/, "");
-const MAX_BYTES = 10 * 1024 * 1024;
-const ACCEPTED = ["image/jpeg", "image/png", "image/webp"];
+const MAX_BYTES: Record<MediaKind, number> = {
+  image: 10 * 1024 * 1024,
+  audio: 20 * 1024 * 1024,
+  video: 50 * 1024 * 1024,
+};
+const ACCEPTED_EXTENSIONS: Record<MediaKind, string[]> = {
+  image: ["jpg", "jpeg", "png", "webp"],
+  audio: ["wav", "mp3", "m4a"],
+  video: ["mp4", "mov", "webm"],
+};
+function getMediaKind(file: File | null): MediaKind | null {
+  if (!file) return null;
+  const extension = file.name.toLowerCase().split(".").pop() || "";
+  if (ACCEPTED_EXTENSIONS.image.includes(extension)) return "image";
+  if (ACCEPTED_EXTENSIONS.audio.includes(extension)) return "audio";
+  if (ACCEPTED_EXTENSIONS.video.includes(extension)) return "video";
+  return null;
+}
 
 const copy = {
   bn: {
     eyebrow: "পরিবারের জন্য সহজ মিডিয়া যাচাই",
     title: "দেখুন। বুঝুন। তারপর শেয়ার করুন।",
-    intro: "কোনো ছবি নিয়ে সন্দেহ হলে, আগে ছবিটির কিছু নির্ভরযোগ্য ফাইল-তথ্য পরীক্ষা করুন।",
-    uploadTitle: "একটি ছবি নির্বাচন করুন",
-    uploadHint: "JPG, PNG অথবা WebP · সর্বোচ্চ ১০ MB",
-    choose: "ছবি নির্বাচন করুন",
+    intro: "কোনো ছবি, অডিও বা ভিডিও নিয়ে সন্দেহ হলে, আগে তার কিছু নির্ভরযোগ্য কারিগরি তথ্য পরীক্ষা করুন।",
+    uploadTitle: "ছবি, অডিও বা ভিডিও নির্বাচন করুন",
+    uploadHint: "JPG/PNG/WebP · ১০ MB · WAV/MP3/M4A · ২০ MB · MP4/MOV/WebM · ৫০ MB",
+    choose: "মিডিয়া নির্বাচন করুন",
     inspect: "ছবির তথ্য পরীক্ষা করুন",
+    inspectMedia: "অডিও/ভিডিওর তথ্য পরীক্ষা করুন",
+    mediaResult: "অডিও/ভিডিওর ফাইল-তথ্য",
+    mediaDuration: "সময়",
+    mediaCodec: "কোডেক",
+    mediaResolution: "রেজোলিউশন",
+    mediaSampleRate: "Sample rate",
+    mediaChannels: "চ্যানেল",
+    mediaDisclaimer: "এটি শুধু অডিও/ভিডিওর কারিগরি তথ্য দেখায়; deepfake বা AI-তৈরি কনটেন্ট শনাক্ত করে না।",
+    mediaUnavailable: "এই সার্ভারে FFprobe চালু নেই।",
+    mediaTimeout: "নির্ধারিত সময়ের মধ্যে ফাইল পরীক্ষা করা যায়নি।",
+    mediaError: "ফাইলের কারিগরি তথ্য পড়া যায়নি।",
+    invalidType: "সমর্থিত JPG, PNG, WebP, WAV, MP3, M4A, MP4, MOV বা WebM নির্বাচন করুন।",
+    tooLarge: "ফাইলের আকার নির্ধারিত সীমা অতিক্রম করেছে.",
     inspecting: "পরীক্ষা হচ্ছে…",
     provenanceAction: "Content Credentials পরীক্ষা করুন",
     saveReport: "ব্যক্তিগত রিপোর্ট তৈরি করুন", savingReport: "রিপোর্ট তৈরি হচ্ছে…", reportTitle: "আপনার ব্যক্তিগত রিপোর্ট", reportId: "রিপোর্ট আইডি", reportToken: "গোপন অ্যাক্সেস টোকেন", copyToken: "টোকেন কপি করুন", openReport: "রিপোর্ট খুলুন", deleteReport: "রিপোর্ট মুছুন", reportSaved: "রিপোর্ট তৈরি হয়েছে। টোকেনটি নিরাপদে সংরক্ষণ করুন—পরে আর দেখানো হবে না।", reportExpired: "রিপোর্টের মেয়াদ শেষ বা অ্যাক্সেস টোকেন ভুল।", reportPrivacy: "মূল ছবি সংরক্ষণ করা হয় না। শুধু সীমিত রিপোর্ট তথ্য সর্বোচ্চ ২৪ ঘণ্টা রাখা হয়।", reportTokenHint: "পেজ রিফ্রেশ করলে টোকেন হারিয়ে যাবে। আবার খুলতে আইডি ও টোকেন লিখুন.",
@@ -54,24 +102,35 @@ const copy = {
     hash: "SHA-256 ফিঙ্গারপ্রিন্ট",
     limitations: "এই পরীক্ষার সীমাবদ্ধতা",
     disclaimer: "গুরুত্বপূর্ণ: এটি AI-তৈরি বা সম্পাদিত ছবি শনাক্ত করে না। শুধু ফাইলের কিছু তথ্য দেখায়।",
-    privacy: "মূল ছবি সংরক্ষণ করা হয় না। ব্যক্তিগত রিপোর্ট তৈরি করলে শুধু সীমিত ফাইল-তথ্য সর্বোচ্চ ২৪ ঘণ্টা রাখা হয়।",
-    error: "ছবিটি পরীক্ষা করা যায়নি। আবার চেষ্টা করুন।",
-    invalidType: "শুধু JPG, PNG বা WebP ছবি ব্যবহার করুন।",
-    tooLarge: "ছবির আকার ১০ MB-এর কম হতে হবে।",
-    clear: "নতুন ছবি নিন",
+    privacy: "মূল মিডিয়া সংরক্ষণ করা হয় না। ব্যক্তিগত ইমেজ রিপোর্ট তৈরি করলে শুধু সীমিত তথ্য সর্বোচ্চ ২৪ ঘণ্টা রাখা হয়।",
+    error: "মিডিয়াটি পরীক্ষা করা যায়নি। আবার চেষ্টা করুন।",
+    clear: "নতুন মিডিয়া নিন",
     language: "English",
-    waiting: "এখনও কোনো ছবি পরীক্ষা করা হয়নি।",
+    waiting: "এখনও কোনো মিডিয়া পরীক্ষা করা হয়নি।",
     status: "ফাইল পরীক্ষা সম্পন্ন",
     unsupported: "সার্ভারের উত্তর পড়া যায়নি। API চালু আছে কি না দেখুন।",
   },
   en: {
     eyebrow: "Simple media checks for families",
     title: "Look closer. Understand. Then share.",
-    intro: "If an image seems suspicious, start by checking a few reliable file properties.",
-    uploadTitle: "Choose an image",
-    uploadHint: "JPG, PNG or WebP · up to 10 MB",
-    choose: "Choose image",
+    intro: "If an image, audio clip or video seems suspicious, start by checking a few technical file properties.",
+    uploadTitle: "Choose an image, audio or video file",
+    uploadHint: "JPG/PNG/WebP · 10 MB · WAV/MP3/M4A · 20 MB · MP4/MOV/WebM · 50 MB",
+    choose: "Choose media",
     inspect: "Inspect image properties",
+    inspectMedia: "Inspect audio/video properties",
+    mediaResult: "Audio/video file properties",
+    mediaDuration: "Duration",
+    mediaCodec: "Codec",
+    mediaResolution: "Resolution",
+    mediaSampleRate: "Sample rate",
+    mediaChannels: "Channels",
+    mediaDisclaimer: "This reports technical audio/video properties only; it does not detect deepfakes or AI-generated media.",
+    mediaUnavailable: "FFprobe is not available on this server.",
+    mediaTimeout: "The media could not be inspected within the time limit.",
+    mediaError: "The technical media information could not be read.",
+    invalidType: "Choose a supported JPG, PNG, WebP, WAV, MP3, M4A, MP4, MOV or WebM file.",
+    tooLarge: "The file exceeds the size limit for this media type.",
     inspecting: "Inspecting…",
     provenanceAction: "Check Content Credentials",
     saveReport: "Create private report", savingReport: "Creating report…", reportTitle: "Your private report", reportId: "Report ID", reportToken: "Secret access token", copyToken: "Copy token", openReport: "Open report", deleteReport: "Delete report", reportSaved: "Report created. Save this token securely now—it will not be shown again.", reportExpired: "The report expired or the access token is incorrect.", reportPrivacy: "The original image is not stored. Only limited report facts are retained for up to 24 hours.", reportTokenHint: "Refreshing this page clears the token. Enter the ID and token to reopen your report.",
@@ -91,13 +150,11 @@ const copy = {
     hash: "SHA-256 fingerprint",
     limitations: "Limits of this check",
     disclaimer: "Important: this does not detect AI-generated or manipulated images. It only reports file properties.",
-    privacy: "The original image is not stored. If you create a private report, only limited file facts are retained for up to 24 hours.",
-    error: "The image could not be inspected. Please try again.",
-    invalidType: "Please use a JPG, PNG or WebP image.",
-    tooLarge: "The image must be smaller than 10 MB.",
-    clear: "Choose another image",
+    privacy: "Original media is not stored. If you create a private image report, only limited facts are retained for up to 24 hours.",
+    error: "The media could not be inspected. Please try again.",
+    clear: "Choose other media",
     language: "বাংলা",
-    waiting: "No image has been inspected yet.",
+    waiting: "No media has been inspected yet.",
     status: "File inspection complete",
     unsupported: "The server response could not be read. Check that the API is running.",
   },
@@ -114,6 +171,7 @@ export default function App() {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [result, setResult] = useState<Inspection | null>(null);
+  const [mediaResult, setMediaResult] = useState<MediaInspection | null>(null);
   const [provenance, setProvenance] = useState<Provenance | null>(null);
   const [provenanceLoading, setProvenanceLoading] = useState(false);
   const [report, setReport] = useState<PrivateReport | null>(null);
@@ -128,7 +186,7 @@ export default function App() {
   const t = copy[language];
 
   useEffect(() => {
-    if (!file) {
+    if (!file || getMediaKind(file) !== "image") {
       setPreview("");
       return;
     }
@@ -140,6 +198,7 @@ export default function App() {
   function chooseFile(next: File | null) {
     setError("");
     setResult(null);
+    setMediaResult(null);
     setProvenance(null);
     setReport(null);
     setReportToken("");
@@ -148,12 +207,13 @@ export default function App() {
       setFile(null);
       return;
     }
-    if (!ACCEPTED.includes(next.type)) {
+    const kind = getMediaKind(next);
+    if (!kind) {
       setFile(null);
       setError(t.invalidType);
       return;
     }
-    if (next.size > MAX_BYTES) {
+    if (next.size > MAX_BYTES[kind]) {
       setFile(null);
       setError(t.tooLarge);
       return;
@@ -163,16 +223,17 @@ export default function App() {
 
   async function inspect() {
     if (!file || loading) return;
+    const kind = getMediaKind(file);
+    if (!kind) return;
     setLoading(true);
     setError("");
     setResult(null);
+    setMediaResult(null);
     const body = new FormData();
     body.append("file", file);
     try {
-      const response = await fetch(`${API_BASE}/analyses/image/inspect`, {
-        method: "POST",
-        body,
-      });
+      const endpoint = kind === "image" ? "/analyses/image/inspect" : "/analyses/media/inspect";
+      const response = await fetch(API_BASE + endpoint, { method: "POST", body });
       const payload: unknown = await response.json();
       if (!response.ok) {
         const detail = typeof payload === "object" && payload !== null && "detail" in payload
@@ -180,10 +241,16 @@ export default function App() {
           : t.error;
         throw new Error(detail);
       }
-      if (typeof payload !== "object" || payload === null || !("sha256" in payload)) {
+      if (typeof payload !== "object" || payload === null || !("status" in payload)) {
         throw new Error(t.unsupported);
       }
-      setResult(payload as Inspection);
+      if (kind === "image") {
+        if (!("sha256" in payload)) throw new Error(t.unsupported);
+        setResult(payload as Inspection);
+      } else {
+        if (!("media_type" in payload) || !("streams" in payload)) throw new Error(t.unsupported);
+        setMediaResult(payload as MediaInspection);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : t.error);
     } finally {
@@ -257,6 +324,7 @@ export default function App() {
   function reset() {
     setFile(null);
     setResult(null);
+    setMediaResult(null);
     setProvenance(null);
     setReport(null); setReportToken(""); setReportNotice("");
     setError("");
@@ -288,7 +356,7 @@ export default function App() {
         </div>
       </section>
 
-      <section className="workspace" aria-label="Image inspection">
+      <section className="workspace" aria-label="Media inspection">
         <div className="upload-panel">
           <div className="section-heading">
             <span className="step-number">01</span>
@@ -299,17 +367,24 @@ export default function App() {
             ref={inputRef}
             className="file-input"
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/jpeg,image/png,image/webp,audio/wav,audio/mpeg,audio/mp4,video/mp4,video/quicktime,video/webm,.wav,.mp3,.m4a,.mp4,.mov,.webm"
             onChange={(event) => chooseFile(event.target.files?.[0] ?? null)}
           />
 
-          {file && preview ? (
+          {file && getMediaKind(file) === "image" && preview ? (
             <div className="preview-wrap">
               <img className="preview-image" src={preview} alt="Selected image preview" />
               <div className="file-caption">
                 <span className="file-name">{file.name}</span>
                 <span>{formatBytes(file.size, language)}</span>
               </div>
+            </div>
+          ) : file ? (
+            <div className="media-file-card">
+              <span className="media-file-icon" aria-hidden="true">{getMediaKind(file) === "audio" ? "♫" : "▶"}</span>
+              <strong>{file.name}</strong>
+              <span>{formatBytes(file.size, language)} · {getMediaKind(file)?.toUpperCase()}</span>
+              <button className="text-button" onClick={() => inputRef.current?.click()}>{t.choose}</button>
             </div>
           ) : (
             <button className="dropzone" onClick={() => inputRef.current?.click()}>
@@ -321,23 +396,36 @@ export default function App() {
 
           <div className="action-row">
             <button className="primary-button" disabled={!file || loading} onClick={inspect}>
-              {loading ? t.inspecting : t.inspect}
+              {loading ? t.inspecting : getMediaKind(file) === "image" ? t.inspect : t.inspectMedia}
               {!loading && <span aria-hidden="true">→</span>}
             </button>
-            {file && <button className="text-button" disabled={provenanceLoading} onClick={inspectProvenance}>{provenanceLoading ? t.provenanceLoading : t.provenanceAction}</button>}
-            {file && <button className="text-button" disabled={reportLoading} onClick={createPrivateReport}>{reportLoading ? t.savingReport : t.saveReport}</button>}
+            {file && getMediaKind(file) === "image" && <button className="text-button" disabled={provenanceLoading} onClick={inspectProvenance}>{provenanceLoading ? t.provenanceLoading : t.provenanceAction}</button>}
+            {file && getMediaKind(file) === "image" && <button className="text-button" disabled={reportLoading} onClick={createPrivateReport}>{reportLoading ? t.savingReport : t.saveReport}</button>}
             {file && <button className="text-button" onClick={reset}>{t.clear}</button>}
           </div>
           {error && <p className="error-message" role="alert">{error}</p>}
-          {!file && !result && <p className="quiet-note">{t.waiting}</p>}
+          {!file && !result && !mediaResult && <p className="quiet-note">{t.waiting}</p>}
         </div>
 
         <div className="result-panel">
           <div className="section-heading">
             <span className="step-number">02</span>
-            <div><h2>{t.result}</h2><p>{result ? t.status : " "}</p></div>
+            <div><h2>{mediaResult ? t.mediaResult : t.result}</h2><p>{result || mediaResult ? t.status : " "}</p></div>
           </div>
-          {result ? (
+          {mediaResult ? (
+            <div className="result-content" aria-live="polite">
+              <div className="status-line"><span className={mediaResult.status === "INSPECTED" ? "status-check" : "status-warning"}>{mediaResult.status === "INSPECTED" ? "✓" : "!"}</span>{mediaStatusMessage(mediaResult, t)}</div>
+              <div className="facts-grid">
+                <Fact label={t.format} value={mediaResult.format_name || "—"} />
+                <Fact label={t.mediaDuration} value={mediaResult.duration_seconds === null ? "—" : formatDuration(mediaResult.duration_seconds, language)} />
+                <Fact label={t.size} value={formatBytes(mediaResult.size_bytes, language)} />
+                <Fact label={t.mediaCodec} value={mediaResult.streams.map((stream) => stream.codec_name || stream.codec_type).join(", ") || "—"} />
+              </div>
+              {mediaResult.streams.map((stream, index) => <div className="media-stream-card" key={index}><strong>{stream.codec_type.toUpperCase()} · {stream.codec_name || "—"}</strong>{stream.width && stream.height && <span>{t.mediaResolution}: {stream.width} × {stream.height}</span>}{stream.sample_rate && <span>{t.mediaSampleRate}: {stream.sample_rate} Hz</span>}{stream.channels && <span>{t.mediaChannels}: {stream.channels}</span>}</div>)}
+              <div className="hash-block"><span className="fact-label">{t.hash}</span><code>{mediaResult.sha256}</code></div>
+              <div className="limitations"><h3>{t.limitations}</h3><ul>{mediaResult.limitations.map((item, index) => <li key={index}>{item}</li>)}</ul></div>
+            </div>
+          ) : result ? (
             <div className="result-content" aria-live="polite">
               <div className="status-line"><span className="status-check">✓</span>{t.status}</div>
               <div className="facts-grid">
@@ -377,7 +465,7 @@ export default function App() {
       <section className="notice-grid">
         <article className="notice-card caution">
           <span className="notice-icon">!</span>
-          <div><h3>{language === "bn" ? "যা এই টুল বলতে পারে না" : "What this tool cannot tell you"}</h3><p>{t.disclaimer}</p></div>
+          <div><h3>{language === "bn" ? "যা এই টুল বলতে পারে না" : "What this tool cannot tell you"}</h3><p>{file && getMediaKind(file) !== "image" ? t.mediaDisclaimer : t.disclaimer}</p></div>
         </article>
         <article className="notice-card privacy">
           <span className="notice-icon">◇</span>
@@ -391,6 +479,22 @@ export default function App() {
       </footer>
     </main>
   );
+}
+
+function formatDuration(seconds: number, language: Language) {
+  const total = Math.max(0, Math.round(seconds));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const remaining = total % 60;
+  const values = hours > 0 ? [hours, minutes, remaining] : [minutes, remaining];
+  return values.map((value) => new Intl.NumberFormat(language === "bn" ? "bn-BD" : "en-US", { minimumIntegerDigits: 2 }).format(value)).join(":");
+}
+
+function mediaStatusMessage(result: MediaInspection, t: typeof copy.bn) {
+  if (result.status === "PROBE_UNAVAILABLE") return t.mediaUnavailable;
+  if (result.status === "PROBE_TIMEOUT") return t.mediaTimeout;
+  if (result.status === "PROBE_ERROR") return t.mediaError;
+  return t.status;
 }
 
 function provenanceMessage(result: Provenance, t: typeof copy.bn) {
