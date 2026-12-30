@@ -1,4 +1,3 @@
-import hashlib
 import hmac
 import secrets
 from datetime import timedelta
@@ -14,6 +13,7 @@ def create_private_media_report(
     session: Session,
     media_type: str,
     media_facts: dict,
+    provenance: dict | None = None,
     *,
     retention_hours: int = 24,
 ) -> tuple[StoredMediaReport, str]:
@@ -30,6 +30,7 @@ def create_private_media_report(
         expires_at=now + timedelta(hours=retention_hours),
         media_type=media_type,
         media_facts=media_facts,
+        provenance=provenance,
     )
     session.add(report)
     session.commit()

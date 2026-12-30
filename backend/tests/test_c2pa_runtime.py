@@ -20,3 +20,20 @@ def test_installed_c2pa_sdk_executes_read_path_on_unsigned_png() -> None:
         "NO_CREDENTIALS_FOUND",
         "VERIFICATION_ERROR",
     }
+
+def test_installed_c2pa_sdk_executes_read_path_on_unsigned_wav() -> None:
+    import wave
+
+    buffer = BytesIO()
+    with wave.open(buffer, "wb") as audio:
+        audio.setnchannels(1)
+        audio.setsampwidth(2)
+        audio.setframerate(8000)
+        audio.writeframes(b"\\x00\\x00" * 800)
+
+    result = inspect_c2pa_bytes(buffer.getvalue(), "audio/wav")
+
+    assert result["status"] in {
+        "NO_CREDENTIALS_FOUND",
+        "VERIFICATION_ERROR",
+    }
