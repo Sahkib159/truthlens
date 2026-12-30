@@ -109,7 +109,9 @@ export default function App() {
   const [language, setLanguage] = useState<Language>("bn");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
-  const [result, setResult] = useState<Inspection | null>(null);\n  const [provenance, setProvenance] = useState<Provenance | null>(null);\n  const [provenanceLoading, setProvenanceLoading] = useState(false);
+  const [result, setResult] = useState<Inspection | null>(null);
+  const [provenance, setProvenance] = useState<Provenance | null>(null);
+  const [provenanceLoading, setProvenanceLoading] = useState(false);\n  const [provenance, setProvenance] = useState<Provenance | null>(null);\n  const [provenanceLoading, setProvenanceLoading] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -128,6 +130,7 @@ export default function App() {
   function chooseFile(next: File | null) {
     setError("");
     setResult(null);
+    setProvenance(null);
     if (!next) {
       setFile(null);
       return;
@@ -175,9 +178,35 @@ export default function App() {
     }
   }
 
+  async function inspectProvenance() {
+    if (!file || provenanceLoading) return;
+    setProvenanceLoading(true);
+    setProvenance(null);
+    setError("");
+    const body = new FormData();
+    body.append("file", file);
+    try {
+      const response = await fetch(`${API_BASE}/analyses/image/provenance`, {
+        method: "POST",
+        body,
+      });
+      const payload: unknown = await response.json();
+      if (!response.ok) throw new Error(t.error);
+      if (typeof payload !== "object" || payload === null || !("status" in payload)) {
+        throw new Error(t.unsupported);
+      }
+      setProvenance(payload as Provenance);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t.error);
+    } finally {
+      setProvenanceLoading(false);
+    }
+  }
+
   function reset() {
     setFile(null);
     setResult(null);
+    setProvenance(null);
     setError("");
     if (inputRef.current) inputRef.current.value = "";
   }
@@ -243,6 +272,7 @@ export default function App() {
               {loading ? t.inspecting : t.inspect}
               {!loading && <span aria-hidden="true">→</span>}
             </button>
+            {file && <button className="text-button" disabled={provenanceLoading} onClick={inspectProvenance}>{provenanceLoading ? t.provenanceLoading : t.provenanceAction}</button>}
             {file && <button className="text-button" onClick={reset}>{t.clear}</button>}
           </div>
           {error && <p className="error-message" role="alert">{error}</p>}
@@ -279,6 +309,7 @@ export default function App() {
               <span>—</span>
             </div>
           )}
+          {provenance && <div className="provenance-result" aria-live="polite"><strong>{provenanceMessage(provenance, t)}</strong>{provenance.validation_state && <span>Validation state: {provenance.validation_state}</span>}{provenance.validation_codes.length > 0 && <small>{provenance.validation_codes.join(" · ")}</small>}<ul>{provenance.limitations.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
         </div>
       </section>
 
