@@ -1,0 +1,31 @@
+name: Optional C2PA SDK checks
+
+on:
+  push:
+    paths:
+      - "backend/requirements-c2pa.txt"
+      - "backend/app/services/c2pa_inspection.py"
+      - "backend/tests/test_c2pa_runtime.py"
+      - ".github/workflows/c2pa.yml"
+  pull_request:
+    paths:
+      - "backend/requirements-c2pa.txt"
+      - "backend/app/services/c2pa_inspection.py"
+      - "backend/tests/test_c2pa_runtime.py"
+      - ".github/workflows/c2pa.yml"
+
+jobs:
+  c2pa-runtime:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --upgrade pip
+      - run: pip install -r requirements.txt
+      - run: pip install -r requirements-c2pa.txt
+      - run: python -m pytest -q
