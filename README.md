@@ -12,18 +12,23 @@
 - Never identify a person from their face or voice.
 - Private-by-default media handling and user-controlled deletion.
 
-## Status
-Early scaffold. Upload processing, detectors, authentication and production storage are **not implemented yet**. The current API is a health-check and contract foundation only.
+## Current status
+TruthLens is an early MVP, not a production authenticity detector.
+- **Web UI:** Bengali-first responsive React interface for selecting an image and viewing inspection results.
+- **Image inspection:** returns file format, dimensions, color mode, size and SHA-256 fingerprint.
+- **Upload intake:** validates supported media type and bounded file size in memory.
+- **Not implemented:** AI-image/deepfake detection, audio/video analysis, C2PA verification, accounts, persistent analysis history, production storage, automated deletion, deployment and production security review.
 
-## Planned stack
-- Frontend: React, TypeScript, Vite, PWA
+The current image inspection reports deterministic file properties only. It cannot determine whether an image is AI-generated, manipulated, or truthful.
+
+## Stack
+- Frontend: React, TypeScript, Vite
 - API: Python, FastAPI, Pydantic
-- Data: PostgreSQL, SQLModel, Alembic
-- Media processing: FFmpeg, OpenCV, isolated workers
-- Jobs: Celery and Redis (when asynchronous processing is introduced)
-- Tests: Pytest and Vitest
+- Image properties: Pillow
+- Planned: PostgreSQL, SQLModel, Alembic, isolated media workers and provenance/detection adapters after evaluation.
 
 ## Local development
+
 ### Backend
 ```bash
 cd backend
@@ -33,13 +38,23 @@ python -m venv .venv
 pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
-Open http://127.0.0.1:8000/health and http://127.0.0.1:8000/docs.
+
+### Frontend
+```bash
+cd frontend
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+Open http://localhost:5173. The frontend defaults to `http://localhost:8000/api/v1`; set `VITE_API_BASE_URL` to override it.
 
 ## Documentation
 - [Product requirements](docs/PRD.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Security and privacy](docs/SECURITY.md)
 - [Validation plan](docs/VALIDATION.md)
+- [Frontend setup and limitations](frontend/README.md)
 
 ## Development workflow
 Issue → branch → implementation and tests → pull request → review → merge.

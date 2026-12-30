@@ -1,5 +1,22 @@
-# TruthLens frontend
+# TruthLens Web
 
-Planned client: React + TypeScript + Vite, mobile-first and Bengali-first.
+Bengali-first, responsive React interface for the current image file-inspection API.
 
-The frontend has not been scaffolded yet. The first implementation should include accessible upload guidance, explicit consent, progress/error states, and an evidence report that separates provenance, model inference and source/context findings.
+## Requirements
+- Node.js 20+
+- TruthLens FastAPI backend running locally
+
+## Run locally
+```bash
+cd frontend
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+Open http://localhost:5173.
+
+The default API base is `http://localhost:8000/api/v1`. Set `VITE_API_BASE_URL` to override it.
+
+## Current capability
+The interface uploads JPG, PNG or WebP images to `POST /analyses/image/inspect` and displays deterministic file properties returned by the API. It does **not** detect AI-generated images, deepfakes, or prove authenticity. No account, persistent storage, or deployment is included yet.
