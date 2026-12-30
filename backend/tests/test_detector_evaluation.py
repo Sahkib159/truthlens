@@ -158,3 +158,32 @@ def test_manifest_rejects_duplicate_file_hashes(tmp_path):
     ])
     with pytest.raises(ValueError, match="Duplicate file SHA-256"):
         validate_manifest(path)
+
+def test_binary_evaluator_rejects_ai_edited_and_unknown_samples(tmp_path):
+    path = tmp_path / "predictions.csv"
+    columns = [
+        "sample_id", "split", "label", "score", "source_type",
+        "generator", "transform_chain", "model_id", "model_revision",
+        "preprocessing_version",
+    ]
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=columns)
+        writer.writeheader()
+        writer.writerow(dict(zip(columns, ["edited-1", "test", "0", "0.2", "ai_edited", "model-x", "jpeg", "model", "rev1", "prep1"])))
+    with pytest.raises(ValueError, match="not eligible for binary"):
+        load_predictions(path)
+
+
+def test_binary_evaluator_rejects_source_label_mismatch(tmp_path):
+    path = tmp_path / "predictions.csv"
+    columns = [
+        "sample_id", "split", "label", "score", "source_type",
+        "generator", "transform_chain", "model_id", "model_revision",
+        "preprocessing_version",
+    ]
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=columns)
+        writer.writeheader()
+        writer.writerow(dict(zip(columns, ["bad-1", "test", "1", "0.9", "camera_photo", "none", "none", "model", "rev1", "prep1"])))
+    with pytest.raises(ValueError, match="Label/source_type mismatch"):
+        load_predictions(path)
