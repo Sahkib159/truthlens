@@ -97,3 +97,33 @@ def test_c2pa_does_not_leak_sdk_errors(monkeypatch):
     result = c2pa_inspection.inspect_c2pa_bytes(b"image-bytes", "image/png")
     assert result["status"] == "VERIFICATION_ERROR"
     assert "/tmp/" not in str(result)
+
+def test_provenance_endpoint_returns_structured_result(monkeypatch):
+    from io import BytesIO
+
+    from PIL import Image
+    from fastapi.testclient import TestClient
+
+    from app.api import routes
+    from app.main import app
+
+    monkeypatch.setattr(
+        routes,
+        "inspect_c2pa_bytes",
+        lambda _data, _mime: {
+            "status": "NO_CREDENTIALS_FOUND",
+            "credential_present": False,
+            "manifest_count": 0,
+            "validation_state": None,
+            "validation_codes": [],
+            "limitations": ["Missing credentials do not mean fake."],
+        },
+    )
+    buffer = BytesIO()
+    Image.new("RGB", (2, 2)).save(buffer, format="PNG")
+    response = TestClient(app).post(
+        "/api/v1/analyses/image/provenance",
+        files={"file": ("sample.png", buffer.getvalue(), "image/png")},
+    )
+    assert response.status_code == 200
+    assert response.json()["status"] == "NO_CREDENTIALS_FOUND"
