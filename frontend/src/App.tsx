@@ -12,7 +12,7 @@ type Inspection = {
 };
 
 type Provenance = {
-  status: "CREDENTIALS_FOUND" | "NO_CREDENTIALS_FOUND" | "VERIFIER_UNAVAILABLE" | "VERIFICATION_ERROR";
+  status: "CREDENTIALS_FOUND" | "NO_CREDENTIALS_FOUND" | "VERIFIER_UNAVAILABLE" | "VERIFICATION_ERROR" | "UNSUPPORTED_FORMAT";
   credential_present: boolean | null;
   manifest_count: number;
   validation_state: string | null;
@@ -39,7 +39,7 @@ type MediaInspection = {
 };
 type MediaKind = "image" | "audio" | "video";
 type PrivateImageReport = { analysis_id: string; status: "REPORT_AVAILABLE" | "REPORT_CREATED"; created_at: string; expires_at: string; image: Inspection; provenance: Provenance; limitations: string[]; };
-type PrivateMediaReport = { analysis_id: string; status: "REPORT_AVAILABLE" | "REPORT_CREATED"; created_at: string; expires_at: string; media_type: "audio" | "video"; media: MediaInspection; limitations: string[]; };
+type PrivateMediaReport = { analysis_id: string; status: "REPORT_AVAILABLE" | "REPORT_CREATED"; created_at: string; expires_at: string; media_type: "audio" | "video"; media: MediaInspection; provenance?: Provenance | null; limitations: string[]; };
 type PrivateReport = PrivateImageReport | PrivateMediaReport;
 type CreatedImageReport = PrivateImageReport & { access_token: string };
 type CreatedMediaReport = PrivateMediaReport & { access_token: string };
@@ -88,14 +88,14 @@ const copy = {
     invalidType: "সমর্থিত JPG, PNG, WebP, WAV, MP3, M4A, MP4, MOV বা WebM নির্বাচন করুন।",
     tooLarge: "ফাইলের আকার নির্ধারিত সীমা অতিক্রম করেছে.",
     inspecting: "পরীক্ষা হচ্ছে…",
-    provenanceAction: "Content Credentials পরীক্ষা করুন",
+    provenanceAction: "Content Credentials পরীক্ষা করুন", mediaProvenanceAction: "অডিও/ভিডিওর Content Credentials পরীক্ষা করুন", provenanceUnsupported: "এই মিডিয়া ফরম্যাটে C2PA যাচাই সমর্থিত নয়.",
     saveReport: "ব্যক্তিগত রিপোর্ট তৈরি করুন", savingReport: "রিপোর্ট তৈরি হচ্ছে…", reportTitle: "আপনার ব্যক্তিগত রিপোর্ট", reportKind: "রিপোর্টের ধরন", imageReport: "ছবির রিপোর্ট", mediaReport: "অডিও/ভিডিও রিপোর্ট", reportId: "রিপোর্ট আইডি", reportToken: "গোপন অ্যাক্সেস টোকেন", copyToken: "টোকেন কপি করুন", openReport: "রিপোর্ট খুলুন", deleteReport: "রিপোর্ট মুছুন", reportSaved: "রিপোর্ট তৈরি হয়েছে। টোকেনটি নিরাপদে সংরক্ষণ করুন—পরে আর দেখানো হবে না।", reportExpired: "রিপোর্টের মেয়াদ শেষ বা অ্যাক্সেস টোকেন ভুল।", reportPrivacy: "মূল মিডিয়া সংরক্ষণ করা হয় না। শুধু সীমিত কারিগরি তথ্য সর্বোচ্চ ২৪ ঘণ্টা রাখা হয়।", reportTokenHint: "পেজ রিফ্রেশ করলে টোকেন হারিয়ে যাবে। আবার খুলতে আইডি ও টোকেন লিখুন.",
     provenanceLoading: "উৎস-তথ্য পরীক্ষা হচ্ছে…",
     provenanceFound: "Content Credentials পাওয়া গেছে।",
-    provenanceNone: "কোনো Content Credentials পাওয়া যায়নি। এর মানে ছবি নকল নয়।",
+    provenanceNone: "কোনো Content Credentials পাওয়া যায়নি। এর মানে মিডিয়াটি নকল নয়।",
     provenanceUnavailable: "C2PA verifier ইনস্টল করা নেই।",
     provenanceError: "উৎস-তথ্য নির্ভরযোগ্যভাবে পরীক্ষা করা যায়নি।",
-    stateTrusted: "Verifier-এর trust policy অনুযায়ী credential trusted; ছবির দাবি সত্য প্রমাণিত হয় না।",
+    stateTrusted: "Verifier-এর trust policy অনুযায়ী credential trusted; মিডিয়ার দাবি সত্য প্রমাণিত হয় না।",
     stateValid: "Cryptographic validation সফল, তবে signer trusted নাও হতে পারে।",
     stateInvalid: "Credential validation ব্যর্থ হয়েছে।",
     result: "ছবির ফাইল-তথ্য",
@@ -136,14 +136,14 @@ const copy = {
     invalidType: "Choose a supported JPG, PNG, WebP, WAV, MP3, M4A, MP4, MOV or WebM file.",
     tooLarge: "The file exceeds the size limit for this media type.",
     inspecting: "Inspecting…",
-    provenanceAction: "Check Content Credentials",
+    provenanceAction: "Check Content Credentials", mediaProvenanceAction: "Check audio/video Content Credentials", provenanceUnsupported: "C2PA verification is not supported for this media format.",
     saveReport: "Create private report", savingReport: "Creating report…", reportTitle: "Your private report", reportKind: "Report type", imageReport: "Image report", mediaReport: "Audio/video report", reportId: "Report ID", reportToken: "Secret access token", copyToken: "Copy token", openReport: "Open report", deleteReport: "Delete report", reportSaved: "Report created. Save this token securely now—it will not be shown again.", reportExpired: "The report expired or the access token is incorrect.", reportPrivacy: "Original media is not stored. Only limited technical facts are retained for up to 24 hours.", reportTokenHint: "Refreshing this page clears the token. Enter the ID and token to reopen your report.",
     provenanceLoading: "Checking provenance…",
     provenanceFound: "Content Credentials were found.",
-    provenanceNone: "No Content Credentials were found. This does not mean the image is fake.",
+    provenanceNone: "No Content Credentials were found. This does not mean the media is fake.",
     provenanceUnavailable: "The optional C2PA verifier is not installed.",
     provenanceError: "The provenance information could not be reliably inspected.",
-    stateTrusted: "The credential is trusted under this verifier’s trust policy; this does not prove the image’s claims are true.",
+    stateTrusted: "The credential is trusted under this verifier’s trust policy; this does not prove the media’s claims are true.",
     stateValid: "Cryptographic validation passed, but the signer may not be trusted.",
     stateInvalid: "Credential validation failed.",
     result: "Image file properties",
@@ -177,6 +177,7 @@ export default function App() {
   const [result, setResult] = useState<Inspection | null>(null);
   const [mediaResult, setMediaResult] = useState<MediaInspection | null>(null);
   const [provenance, setProvenance] = useState<Provenance | null>(null);
+  const [mediaProvenance, setMediaProvenance] = useState<Provenance | null>(null);
   const [provenanceLoading, setProvenanceLoading] = useState(false);
   const [report, setReport] = useState<PrivateReport | null>(null);
   const [reportKind, setReportKind] = useState<ReportKind>("image");
