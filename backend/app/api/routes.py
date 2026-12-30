@@ -1,26 +1,43 @@
+import os
 from pathlib import PurePath
+from datetime import timedelta
+from typing import Annotated
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Header, HTTPException, UploadFile
+from sqlmodel import Session
 
+from app.db import get_session
+from app.models.report import StoredReport
 from app.schemas.analysis import (
     AnalysisAccepted,
     AnalysisStatus,
     C2PAInspection,
     ImageInspection,
+    PrivateReport,
+    ReportCreated,
+    ReportDeleted,
 )
 from app.services.media_validation import LIMITS, validate_media
 from app.services.image_inspection import inspect_image_bytes
 from app.services.c2pa_inspection import inspect_c2pa_bytes
+from app.services.private_reports import (
+    cleanup_expired_reports,
+    create_private_report,
+    delete_authorized_report,
+    get_authorized_report,
+    utc_now,
+)
 
 router = APIRouter(tags=["analyses"])
+SessionDep = Annotated[Session, Depends(get_session)]
 
 
 @router.post("/analyses", response_model=AnalysisAccepted, status_code=202)
 def create_analysis() -> AnalysisAccepted:
-    """Placeholder only: persistent analysis creation is not implemented."""
+    """Placeholder for non-image analysis; no audio/video model runs yet."""
     return AnalysisAccepted(
         status="NOT_IMPLEMENTED",
-        message="Use POST /analyses/upload for bounded intake validation; no analysis is run.",
+        message="Use POST /analyses/image/report for a private image inspection report.",
     )
 
 
@@ -33,7 +50,6 @@ async def validate_upload(file: UploadFile = File(...)) -> AnalysisAccepted:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     finally:
         await file.close()
-
     return AnalysisAccepted(
         status="RECEIVED_NOT_ANALYZED",
         message=(
@@ -89,11 +105,86 @@ async def inspect_image_provenance(file: UploadFile = File(...)) -> C2PAInspecti
         await file.close()
 
 
-@router.get("/analyses/{analysis_id}", response_model=AnalysisStatus)
-def get_analysis(analysis_id: str) -> AnalysisStatus:
-    """Placeholder only; no analysis records are persisted."""
-    return AnalysisStatus(
-        analysis_id=analysis_id,
-        status="NOT_IMPLEMENTED",
-        message="Analysis lookup is not implemented yet.",
+@router.post("/analyses/image/report", response_model=ReportCreated, status_code=201)
+async def create_image_report(
+    file: UploadFile = File(...),
+    session: Session = Depends(get_session),
+) -> ReportCreated:
+    """Create a private metadata-only report; original media is never persisted."""
+    try:
+        data, mime_type, size_bytes = await _read_validated_image(file)
+        image_result = inspect_image_bytes(data)
+        image_result["size_bytes"] = size_bytes
+        provenance_result = inspect_c2pa_bytes(data, mime_type)
+        retention_hours = int(os.getenv("REPORT_RETENTION_HOURS", "24"))
+        cleanup_expired_reports(session)
+        report, token = create_private_report(
+            session,
+            image_result,
+            provenance_result,
+            retention_hours=retention_hours,
+        )
+        limitations = [
+            "This report contains file properties and optional provenance evidence only; it does not detect AI generation or manipulation.",
+            "The original uploaded media is not stored. Only bounded report facts are retained.",
+            "The access token is shown once. Save it privately to reopen or delete this report.",
+            "Reports expire after the configured retention period; automatic scheduled cleanup requires a deployed scheduler.",
+            "This token-based access is not a full user account or production authentication system.",
+        ]
+        return ReportCreated(
+            analysis_id=report.id,
+            access_token=token,
+            status="REPORT_CREATED",
+            created_at=report.created_at,
+            expires_at=report.expires_at,
+            image=ImageInspection(**image_result),
+            provenance=C2PAInspection(**provenance_result),
+            limitations=limitations,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    finally:
+        await file.close()
+
+
+def _report_response(report: StoredReport) -> PrivateReport:
+    return PrivateReport(
+        analysis_id=report.id,
+        status="REPORT_AVAILABLE",
+        created_at=report.created_at,
+        expires_at=report.expires_at,
+        image=ImageInspection(**report.image_facts),
+        provenance=C2PAInspection(**report.provenance),
+        limitations=[
+            "This report contains file properties and optional provenance evidence only; it does not detect AI generation or manipulation.",
+            "The original uploaded media is not stored.",
+            "A missing Content Credential is not evidence that an image is fake.",
+        ],
     )
+
+
+@router.get("/analyses/{analysis_id}", response_model=PrivateReport)
+def get_analysis(
+    analysis_id: str,
+    authorization: Annotated[str | None, Header()] = None,
+    session: Session = Depends(get_session),
+) -> PrivateReport:
+    token = authorization[7:].strip() if authorization and authorization.lower().startswith("bearer ") else None
+    report = get_authorized_report(session, analysis_id, token)
+    if report is None:
+        raise HTTPException(status_code=404, detail="Report not found or access denied.")
+    return _report_response(report)
+
+
+@router.delete("/analyses/{analysis_id}", response_model=ReportDeleted)
+def delete_analysis(
+    analysis_id: str,
+    authorization: Annotated[str | None, Header()] = None,
+    session: Session = Depends(get_session),
+) -> ReportDeleted:
+    token = authorization[7:].strip() if authorization and authorization.lower().startswith("bearer ") else None
+    report = get_authorized_report(session, analysis_id, token)
+    if report is None:
+        raise HTTPException(status_code=404, detail="Report not found or access denied.")
+    delete_authorized_report(session, report)
+    return ReportDeleted(analysis_id=analysis_id, status="DELETED")
