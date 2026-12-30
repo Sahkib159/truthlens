@@ -13,7 +13,7 @@
 - React + TypeScript + Vite mobile-friendly web UI
 - FastAPI API
 - SQLModel database layer
-- SQLite local default; PostgreSQL URL supported with psycopg
+- SQLite local default; PostgreSQL URL supported with psycopg\n- Alembic migration for the private report table\n- Docker Compose, non-root API image, static Nginx frontend and same-origin API proxy
 - Pillow image inspection
 - Optional CAI C2PA Python SDK
 
