@@ -41,6 +41,13 @@ def load_predictions(path: str | Path, *, split: str = "test") -> tuple[list[dic
                 raise ValueError(f"Invalid label or score for sample {sample_id}.") from exc
             if label not in (0, 1):
                 raise ValueError(f"Label for sample {sample_id} must be 0 or 1.")
+            source_type = row["source_type"].strip()
+            if source_type not in LABEL_BY_SOURCE or LABEL_BY_SOURCE[source_type] == "":
+                raise ValueError(f"Source type {source_type!r} is not eligible for binary AI-image evaluation.")
+            if str(label) != LABEL_BY_SOURCE[source_type]:
+                raise ValueError(f"Label/source_type mismatch for prediction sample {sample_id}.")
+            if source_type == "ai_generated" and not row["generator"].strip():
+                raise ValueError(f"AI-generated sample {sample_id} needs a generator label or 'unknown'.")
             if not math.isfinite(score) or not 0.0 <= score <= 1.0:
                 raise ValueError(f"Score for sample {sample_id} must be finite and between 0 and 1.")
 
@@ -56,7 +63,7 @@ def load_predictions(path: str | Path, *, split: str = "test") -> tuple[list[dic
                 "sample_id": sample_id,
                 "label": label,
                 "score": score,
-                "source_type": row["source_type"].strip() or "unspecified",
+                "source_type": source_type,
                 "generator": row["generator"].strip() or "unspecified",
                 "transform_chain": row["transform_chain"].strip() or "none",
             })
@@ -293,6 +300,8 @@ def validate_manifest(path: str | Path) -> dict[str, int]:
             previous_split = asset_splits.setdefault(asset_id, split)
             if previous_split != split:
                 raise ValueError(f"Source asset {asset_id} leaks across dataset splits.")
+            if source_type == "ai_generated" and not row["generator"].strip():
+                raise ValueError(f"AI-generated sample on row {row_number} needs a generator label or unknown.")
             if not row["license"].strip() or not row["consent_basis"].strip():
                 raise ValueError(f"Missing license or consent basis on row {row_number}.")
             counts[split] += 1
