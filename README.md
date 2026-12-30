@@ -18,15 +18,16 @@ TruthLens is an early MVP, not a production authenticity detector.
 - **Image inspection:** returns file format, dimensions, color mode, size and SHA-256 fingerprint.
 - **C2PA provenance:** optional read-only Content Credentials summary; install `backend/requirements-c2pa.txt` to enable it.
 - **Upload intake:** validates supported media type and bounded file size in memory.
-- **Not implemented:** AI-image/deepfake detection, audio/video analysis, accounts, persistent analysis history, production storage, automated deletion, deployment and production security review.
+- **Private image reports:** on explicit request, saves only image facts and a bounded C2PA summary; original image bytes are never stored. Reports require a one-time bearer token and expire after 24 hours by default.
+- **Not implemented:** AI-image/deepfake detection, audio/video analysis, full user accounts, scheduled expiry cleanup, deployment and production security review.
 
 The current image inspection reports deterministic file properties only. It cannot determine whether an image is AI-generated, manipulated, or truthful.
 
 ## Stack
 - Frontend: React, TypeScript, Vite
-- API: Python, FastAPI, Pydantic
+- API: Python, FastAPI, Pydantic, SQLModel
 - Image properties: Pillow
-- Planned: PostgreSQL, SQLModel, Alembic, isolated media workers and provenance/detection adapters after evaluation.
+- Database: SQLite by default; PostgreSQL via `DATABASE_URL`. Alembic migrations are required before production.
 
 ## Local development
 
