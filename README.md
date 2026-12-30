@@ -13,7 +13,7 @@
 - Private-by-default media handling and user-controlled deletion.
 
 ## Current status
-TruthLens is an early MVP, not a production authenticity detector.
+TruthLens is an early MVP, not a production authenticity detector. The Bengali-first web app is installable as a privacy-preserving PWA; only static app assets are cached.
 - **Web UI:** Bengali-first responsive React interface for selecting an image, audio file or video and viewing technical inspection results.
 - **Image inspection:** returns file format, dimensions, color mode, size and SHA-256 fingerprint.
 - **C2PA provenance:** optional read-only Content Credentials summary for images and supported audio/video formats; WebM is explicitly unsupported by the current SDK integration.
