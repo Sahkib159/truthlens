@@ -21,7 +21,7 @@ class FakeReader:
     manifest_store = {}
 
     def __init__(self, mime_type, stream, context):
-        assert mime_type == "image/png"
+        assert mime_type in {"image/png", "audio/wav", "audio/mpeg", "audio/mp4", "video/mp4", "video/quicktime"}
         assert stream.read(8)
         assert isinstance(context, FakeContext)
 
@@ -127,3 +127,29 @@ def test_provenance_endpoint_returns_structured_result(monkeypatch):
     )
     assert response.status_code == 200
     assert response.json()["status"] == "NO_CREDENTIALS_FOUND"
+
+def test_c2pa_reads_supported_audio_and_video_mime_types(monkeypatch):
+    monkeypatch.setattr(
+        c2pa_inspection.importlib,
+        "import_module",
+        lambda _name: fake_sdk({"manifests": {}, "validation_results": {}}),
+    )
+    for mime_type in (
+        "audio/wav",
+        "audio/mpeg",
+        "audio/mp4",
+        "video/mp4",
+        "video/quicktime",
+    ):
+        result = c2pa_inspection.inspect_c2pa_bytes(b"media-bytes", mime_type)
+        assert result["status"] == "NO_CREDENTIALS_FOUND"
+
+
+def test_c2pa_returns_unsupported_for_webm_without_loading_sdk(monkeypatch):
+    def unexpected(_name):
+        raise AssertionError("SDK must not be called for unsupported WebM")
+
+    monkeypatch.setattr(c2pa_inspection.importlib, "import_module", unexpected)
+    result = c2pa_inspection.inspect_c2pa_bytes(b"video-bytes", "video/webm")
+    assert result["status"] == "UNSUPPORTED_FORMAT"
+    assert result["credential_present"] is None
