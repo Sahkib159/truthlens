@@ -22,7 +22,7 @@ docker compose up --build -d
 docker compose ps
 ~~~
 
-Open http://localhost:8080. Nginx serves the React app and proxies /api to FastAPI on the same origin. The API container waits for PostgreSQL, runs Alembic migrations, then starts FastAPI. The Compose password is passed into the database URL; URL-encode reserved characters if you use them.
+Open http://localhost:8080. Nginx serves the React app and proxies /api to FastAPI on the same origin. The API container waits for PostgreSQL, runs Alembic migrations, then starts FastAPI. A separate cleanup service waits for the API to become healthy and removes expired report rows every 15 minutes. The Compose password is passed into the database URL; URL-encode reserved characters if you use them.
 
 ## Useful commands
 
@@ -44,7 +44,7 @@ docker compose down -v
 - POSTGRES_PASSWORD: required; never commit a real value.
 - REPORT_RETENTION_HOURS: 1–168, defaults to 24.
 - DATABASE_URL: set by Compose to PostgreSQL; local non-container development defaults to SQLite.
-- VITE_API_BASE_URL: set to /api/v1 for the same-origin Nginx proxy.
+- VITE_API_BASE_URL: set to /api/v1 for the same-origin Nginx proxy.\n- Nginx applies a per-IP API limit of 30 requests/minute with a burst of 15; excess requests receive HTTP 429. This is a first-layer limit, not a distributed WAF.
 
 ## Production checklist
 
