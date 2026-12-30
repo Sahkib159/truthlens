@@ -1,7 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap');
-
 :root {
-  font-family: "Hind Siliguri", "DM Sans", sans-serif;
+  font-family: "Noto Sans Bengali", "Noto Sans", system-ui, sans-serif;
   color: #183532;
   background: #f5f7f3;
   font-synthesis: none;
@@ -13,7 +11,7 @@ button { font: inherit; cursor: pointer; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #d7a64b; outline-offset: 3px; }
 .page-shell { max-width: 1160px; margin: 0 auto; padding: 0 42px; }
 .topbar { height: 82px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #e4e9e1; }
-.brand { display: flex; align-items: center; gap: 11px; color: #173b36; text-decoration: none; font-family: "DM Sans", sans-serif; font-size: 20px; font-weight: 700; letter-spacing: -0.7px; }
+.brand { display: flex; align-items: center; gap: 11px; color: #173b36; text-decoration: none; font-family: "Noto Sans", system-ui, sans-serif; font-size: 20px; font-weight: 700; letter-spacing: -0.7px; }
 .brand-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; color: #f6f7ef; background: #17463e; font-size: 17px; }
 .language-button { border: 1px solid #d9e1d8; border-radius: 999px; padding: 8px 17px; color: #34534c; background: transparent; font-size: 13px; }
 .hero { min-height: 330px; display: flex; align-items: center; justify-content: space-between; position: relative; overflow: hidden; }
@@ -26,12 +24,12 @@ h1 { max-width: 600px; margin: 18px 0 12px; color: #153b35; font-size: clamp(35p
 .orbit-ring { position: absolute; border: 1px solid #d8e2d7; border-radius: 50%; }
 .ring-one { width: 205px; height: 205px; }
 .ring-two { width: 155px; height: 155px; border-style: dashed; }
-.orbit-core { width: 88px; height: 88px; border-radius: 28px; display: grid; place-items: center; position: relative; background: #17463e; color: #f4f3e9; font: 700 24px "DM Sans", sans-serif; box-shadow: 0 14px 35px #17463e2a; transform: rotate(-8deg); }
+.orbit-core { width: 88px; height: 88px; border-radius: 28px; display: grid; place-items: center; position: relative; background: #17463e; color: #f4f3e9; font: 700 24px "Noto Sans", system-ui, sans-serif; box-shadow: 0 14px 35px #17463e2a; transform: rotate(-8deg); }
 .orbit-core i { width: 12px; height: 12px; position: absolute; right: -4px; top: 2px; border: 3px solid #f5f7f3; border-radius: 50%; background: #d4a44f; }
 .workspace { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .upload-panel, .result-panel { min-height: 390px; padding: 27px; border: 1px solid #e3e9e1; border-radius: 19px; background: #fff; box-shadow: 0 8px 30px #243e3010; }
 .section-heading { display: flex; align-items: flex-start; gap: 13px; margin-bottom: 23px; }
-.step-number { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 11px; background: #edf3ed; color: #3d6759; font: 700 11px "DM Sans", sans-serif; }
+.step-number { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 11px; background: #edf3ed; color: #3d6759; font: 700 11px "Noto Sans", system-ui, sans-serif; }
 .section-heading h2 { margin: 0; color: #1d4039; font-size: 18px; font-weight: 600; }
 .section-heading p { margin: 3px 0 0; color: #89968f; font-size: 12px; }
 .file-input { display: none; }
@@ -39,7 +37,7 @@ h1 { max-width: 600px; margin: 18px 0 12px; color: #153b35; font-size: clamp(35p
 .dropzone:hover { border-color: #467a69; background: #f2f7f1; }
 .dropzone strong { color: #234c42; font-size: 15px; }
 .dropzone span:last-child { color: #8a9b92; font-size: 12px; }
-.upload-icon { display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 2px; border-radius: 14px; background: #e8f0e8; color: #3e7160; font: 28px "DM Sans", sans-serif; }
+.upload-icon { display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 2px; border-radius: 14px; background: #e8f0e8; color: #3e7160; font: 28px "Noto Sans", system-ui, sans-serif; }
 .preview-wrap { overflow: hidden; border-radius: 14px; background: #f5f7f3; border: 1px solid #e6ece5; }
 .preview-image { display: block; width: 100%; height: 170px; object-fit: contain; background: #f0f2ed; }
 .file-caption { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; color: #718078; font-size: 11px; }
@@ -59,7 +57,7 @@ h1 { max-width: 600px; margin: 18px 0 12px; color: #153b35; font-size: clamp(35p
 .facts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 .fact-card { min-height: 70px; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 10px 12px; border: 1px solid #e8ede7; border-radius: 11px; background: #fbfcfa; }
 .fact-label { color: #87958c; font-size: 11px; }
-.fact-card strong { color: #294a40; font: 600 14px "DM Sans", "Hind Siliguri", sans-serif; }
+.fact-card strong { color: #294a40; font: 600 14px "Noto Sans Bengali", "Noto Sans", system-ui, sans-serif; }
 .hash-block { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; padding: 12px; border-radius: 10px; background: #f3f6f1; }
 .hash-block code { overflow-wrap: anywhere; color: #466359; font-size: 10px; line-height: 1.6; }
 .limitations { margin-top: 16px; }
@@ -73,13 +71,13 @@ h1 { max-width: 600px; margin: 18px 0 12px; color: #153b35; font-size: clamp(35p
 .notice-card { display: flex; gap: 13px; padding: 19px 21px; border-radius: 14px; }
 .caution { background: #f7f1e5; }
 .privacy { background: #eaf2eb; }
-.notice-icon { flex: 0 0 27px; display: grid; place-items: center; width: 27px; height: 27px; border-radius: 9px; color: #8b6a32; background: #efe2c7; font: 700 14px "DM Sans", sans-serif; }
+.notice-icon { flex: 0 0 27px; display: grid; place-items: center; width: 27px; height: 27px; border-radius: 9px; color: #8b6a32; background: #efe2c7; font: 700 14px "Noto Sans", system-ui, sans-serif; }
 .privacy .notice-icon { color: #3e6b58; background: #d9e8da; }
 .notice-card h3 { margin: 0 0 4px; color: #5c5039; font-size: 13px; }
 .privacy h3 { color: #365c4c; }
 .notice-card p { margin: 0; color: #81765f; font-size: 11px; line-height: 1.7; }
 .privacy p { color: #647c6e; }
-.footer { display: flex; justify-content: space-between; gap: 16px; padding: 27px 0 34px; color: #96a39a; font: 11px "DM Sans", "Hind Siliguri", sans-serif; }
+.footer { display: flex; justify-content: space-between; gap: 16px; padding: 27px 0 34px; color: #96a39a; font: 11px "Noto Sans Bengali", "Noto Sans", system-ui, sans-serif; }
 .footer-dot { padding: 0 5px; color: #c4a15e; }
 @media (max-width: 800px) {
   .page-shell { padding: 0 22px; }
