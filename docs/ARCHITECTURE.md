@@ -15,7 +15,7 @@
 - FastAPI API
 - SQLModel database layer, Alembic migration, SQLite local default and PostgreSQL via psycopg
 - Docker Compose PostgreSQL, non-root API container, Nginx static frontend and cleanup service
-- Pillow image inspection
+- Pillow image inspection\n- FFprobe audio/video technical inspection over stdin with the pipe protocol only
 - Optional CAI C2PA Python SDK
 - Offline AI-image detector evaluation CLI and dataset governance checks; no AI detector model is enabled
 
