@@ -7,7 +7,7 @@
 - Persist only bounded image facts and C2PA status summaries; do not store EXIF/GPS, raw manifests, access tokens or source media bytes.
 - Private reports use random 256-bit bearer tokens. Only a SHA-256 hash is stored; the token is returned once and required for report reads/deletes.
 - Report IDs are not authorization. Invalid tokens and missing reports return the same 404 response.
-- Reports expire after 24 hours by default (configurable from 1–168 hours). Expired records are removed during report creation or attempted access; a deployed scheduled cleanup job is still required for guaranteed periodic cleanup.
+- Reports expire after 24 hours by default (configurable from 1–168 hours). The Docker Compose cleanup service runs every 15 minutes and removes expired rows. Other deployment environments must run the same cleanup command on a monitored schedule.
 - Token-based report access is a minimal MVP capability, not full accounts, sessions, user identity or production-grade authentication.
 - SQLite is the local default. Configure DATABASE_URL for PostgreSQL and use reviewed Alembic migrations before production.
 - Do not log uploaded media, signed URLs, secrets or sensitive report content.
