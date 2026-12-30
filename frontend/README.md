@@ -26,3 +26,8 @@ The interface uploads JPG, PNG or WebP images to `POST /analyses/image/inspect` 
 ## Private media reports
 
 Choose **Create private report** to save bounded image facts and C2PA status, or audio/video technical stream facts; the original upload is not stored. The API returns a random access token once. Keep the report ID and token private: anyone with both can read or delete the report. The token is held only in page memory and is lost on refresh, so copy/save it securely. Choose the report type, then reopen a report by entering its ID and token. Reports expire after 24 hours by default. This token flow is not a full user account system.
+
+
+## Install as a phone app
+
+TruthLens can be installed from Chrome's **Install app** / **Add to Home screen** menu when served over HTTPS. The PWA caches only static frontend assets. API calls, report access, bearer tokens and uploaded media are never cached. Offline mode opens the app shell only; analysis still requires a network connection.
