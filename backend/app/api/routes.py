@@ -104,6 +104,18 @@ async def inspect_uploaded_media(file: UploadFile = File(...)) -> MediaInspectio
 
 
 
+def _media_mime_type(filename: str, media_type: str) -> str:
+    extension = PurePath(filename or "").suffix.lower()
+    return {
+        ".wav": "audio/wav",
+        ".mp3": "audio/mpeg",
+        ".m4a": "audio/mp4",
+        ".mp4": "video/mp4",
+        ".mov": "video/quicktime",
+        ".webm": "video/webm",
+    }.get(extension, "application/octet-stream")
+
+
 async def _read_validated_media(file: UploadFile) -> tuple[bytes, str, int]:
     intake = await validate_media(file)
     media_type = str(intake["media_type"])
@@ -202,6 +214,21 @@ def _report_response(report: StoredReport) -> PrivateReport:
 
 
 
+@router.post("/analyses/media/provenance", response_model=C2PAInspection)
+async def inspect_media_provenance(file: UploadFile = File(...)) -> C2PAInspection:
+    """Read Content Credentials from supported audio/video formats only."""
+    try:
+        data, media_type, _ = await _read_validated_media(file)
+        result = inspect_c2pa_bytes(
+            data, _media_mime_type(file.filename or "", media_type)
+        )
+        return C2PAInspection(**result)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    finally:
+        await file.close()
+
+
 @router.post("/analyses/media/report", response_model=MediaReportCreated, status_code=201)
 async def create_media_report(
     file: UploadFile = File(...),
@@ -211,12 +238,16 @@ async def create_media_report(
     try:
         data, media_type, _ = await _read_validated_media(file)
         media_facts = probe_media_bytes(data, file.filename or "", media_type)
+        provenance_facts = inspect_c2pa_bytes(
+            data, _media_mime_type(file.filename or "", media_type)
+        )
         retention_hours = int(os.getenv("REPORT_RETENTION_HOURS", "24"))
         cleanup_expired_reports(session)
         report, token = create_private_media_report(
             session,
             media_type,
             media_facts,
+            provenance_facts,
             retention_hours=retention_hours,
         )
         return MediaReportCreated(
@@ -227,6 +258,7 @@ async def create_media_report(
             expires_at=report.expires_at.replace(tzinfo=report.expires_at.tzinfo or timezone.utc),
             media_type=media_type,
             media=MediaInspection(**media_facts),
+            provenance=C2PAInspection(**provenance_facts),
             limitations=[
                 "This report contains technical audio/video properties only; it does not detect AI generation or manipulation.",
                 "The original uploaded media is not stored. Only bounded technical facts are retained.",
@@ -249,6 +281,7 @@ def _media_report_response(report: StoredMediaReport) -> PrivateMediaReport:
         expires_at=report.expires_at.replace(tzinfo=report.expires_at.tzinfo or timezone.utc),
         media_type=report.media_type,
         media=MediaInspection(**report.media_facts),
+        provenance=C2PAInspection(**report.provenance) if report.provenance else None,
         limitations=[
             "This report contains technical audio/video properties only; it does not detect AI generation or manipulation.",
             "The original uploaded media is not stored.",
