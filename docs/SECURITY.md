@@ -32,3 +32,9 @@ No object storage is configured and no original-media retention/deletion guarant
 - API uses a bounded 256 MB temporary filesystem for multipart upload spooling, 1 GB memory/1 CPU limits and Uvicorn concurrency capped at five requests.
 - The cleanup container has a 256 MB memory/0.25 CPU limit.
 - These are baseline Compose limits, not a substitute for a dedicated parser sandbox, seccomp/AppArmor policy, production monitoring or host hardening.
+
+## API response privacy headers
+
+- Every `/api/v1/*` response, including errors and private report responses, carries `Cache-Control: no-store` and `Pragma: no-cache`.
+- API responses also set `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`.
+- These headers reduce accidental browser/intermediary retention and referrer leakage. They do not replace HTTPS, token secrecy, secure device handling or server-side authorization.
