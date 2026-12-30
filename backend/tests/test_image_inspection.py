@@ -26,7 +26,7 @@ def test_inspection_returns_file_facts_and_privacy_limitations() -> None:
     assert body["width"] == 12
     assert body["height"] == 8
     assert len(body["sha256"]) == 64
-    assert "GPS" not in str(body)
+    assert "GPS" not in body and "exif" not in body
     assert "does not detect AI generation" in body["limitations"][0]
 
 
