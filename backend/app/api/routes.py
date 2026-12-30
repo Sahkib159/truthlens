@@ -1,7 +1,8 @@
 from fastapi import APIRouter, File, HTTPException, UploadFile
 
-from app.schemas.analysis import AnalysisAccepted, AnalysisStatus
-from app.services.media_validation import validate_media
+from app.schemas.analysis import AnalysisAccepted, AnalysisStatus, ImageInspection
+from app.services.media_validation import LIMITS, validate_media
+from app.services.image_inspection import inspect_image_bytes
 
 router = APIRouter(tags=["analyses"])
 
@@ -33,6 +34,24 @@ async def validate_upload(file: UploadFile = File(...)) -> AnalysisAccepted:
             "and the file was not persisted."
         ),
     )
+
+
+@router.post("/analyses/image/inspect", response_model=ImageInspection)
+async def inspect_uploaded_image(file: UploadFile = File(...)) -> ImageInspection:
+    """Return basic image properties only; no AI/deepfake decision is made."""
+    try:
+        intake = await validate_media(file)
+        if intake["media_type"] != "image":
+            raise HTTPException(status_code=400, detail="This endpoint accepts images only.")
+        await file.seek(0)
+        data = await file.read(LIMITS["image"] + 1)
+        result = inspect_image_bytes(data)
+        result["size_bytes"] = intake["size_bytes"]
+        return ImageInspection(**result)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    finally:
+        await file.close()
 
 
 @router.get("/analyses/{analysis_id}", response_model=AnalysisStatus)
