@@ -193,3 +193,54 @@ def test_health_endpoint_does_not_inherit_api_cache_policy(client):
     response = client.get("/health")
     assert response.status_code == 200
     assert "no-store" not in response.headers.get("cache-control", "")
+
+
+def test_experimental_detector_endpoint_is_disabled_by_default(client, monkeypatch):
+    monkeypatch.delenv("TRUTHLENS_ENABLE_EXPERIMENTAL_IMAGE_DETECTOR", raising=False)
+    response = client.post(
+        "/api/v1/analyses/image/ai-signal",
+        files={"file": ("family.png", png_bytes(), "image/png")},
+    )
+    assert response.status_code == 503
+    assert "disabled" in response.json()["detail"].lower()
+    assert_private_api_headers(response)
+
+
+def test_experimental_detector_endpoint_keeps_signal_separate(client, monkeypatch):
+    monkeypatch.setattr(routes, "detector_enabled", lambda: True)
+    monkeypatch.setattr(
+        routes,
+        "inspect_ai_image_bytes",
+        lambda _data, _suffix: {
+            "status": "EXPERIMENTAL_SIGNAL",
+            "synthetic_detected": True,
+            "synthetic_probability": 0.91,
+            "provider_estimate": "unknown",
+            "reason": "abstained",
+            "model_id": "wiltodelta/raiw-source-classify",
+            "model_revision": "2816077edfdd26f201e3d9c41b349c7e1da85f67",
+            "model_package_version": "0.13.0",
+            "weights_sha256": "ea7cae972b4bd300653692a9a2ace5a88e6bd896a473c2424bf70cfdf2d53a77",
+            "limitations": ["Experimental signal only."],
+        },
+    )
+    response = client.post(
+        "/api/v1/analyses/image/ai-signal",
+        files={"file": ("family.png", png_bytes(), "image/png")},
+    )
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["status"] == "EXPERIMENTAL_SIGNAL"
+    assert payload["synthetic_detected"] is True
+    assert payload["provider_estimate"] == "unknown"
+    assert payload["model_revision"] == "2816077edfdd26f201e3d9c41b349c7e1da85f67"
+    assert_private_api_headers(response)
+
+
+def test_experimental_detector_endpoint_rejects_non_image(client, monkeypatch):
+    monkeypatch.setattr(routes, "detector_enabled", lambda: True)
+    response = client.post(
+        "/api/v1/analyses/image/ai-signal",
+        files={"file": ("clip.mp4", b"not-an-image", "video/mp4")},
+    )
+    assert response.status_code == 400
