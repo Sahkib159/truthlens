@@ -218,6 +218,7 @@ export default function App() {
       setError(t.invalidType);
       return;
     }
+    setReportKind(kind === "image" ? "image" : "media");
     if (next.size > MAX_BYTES[kind]) {
       setFile(null);
       setError(t.tooLarge);
@@ -422,6 +423,7 @@ export default function App() {
             </button>
             {file && getMediaKind(file) === "image" && <button className="text-button" disabled={provenanceLoading} onClick={inspectProvenance}>{provenanceLoading ? t.provenanceLoading : t.provenanceAction}</button>}
             {file && getMediaKind(file) === "image" && <button className="text-button" disabled={reportLoading} onClick={createPrivateReport}>{reportLoading ? t.savingReport : t.saveReport}</button>}
+            {file && getMediaKind(file) !== "image" && <button className="text-button" disabled={reportLoading} onClick={createPrivateMediaReport}>{reportLoading ? t.savingReport : t.saveReport}</button>}
             {file && <button className="text-button" onClick={reset}>{t.clear}</button>}
           </div>
           {error && <p className="error-message" role="alert">{error}</p>}
@@ -474,10 +476,24 @@ export default function App() {
           {provenance && <div className="provenance-result" aria-live="polite"><strong>{provenanceMessage(provenance, t)}</strong>{provenance.validation_state && <span>Validation state: {provenance.validation_state}</span>}{provenance.validation_codes.length > 0 && <small>{provenance.validation_codes.join(" · ")}</small>}<ul>{provenance.limitations.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
           <div className="private-report-box">
             <h3>{t.reportTitle}</h3><p>{t.reportPrivacy}</p>
+            <label>{t.reportKind}<select value={reportKind} onChange={(event) => setReportKind(event.target.value as ReportKind)}><option value="image">{t.imageReport}</option><option value="media">{t.mediaReport}</option></select></label>
             <label>{t.reportId}<input value={reportIdInput} onChange={(event) => setReportIdInput(event.target.value)} autoComplete="off" /></label>
             <label>{t.reportToken}<input value={reportTokenInput} onChange={(event) => setReportTokenInput(event.target.value)} autoComplete="off" type="password" /></label>
             <div className="action-row"><button className="text-button" disabled={reportLoading || !reportIdInput || !reportTokenInput} onClick={openPrivateReport}>{t.openReport}</button>{report && reportToken && <button className="text-button" disabled={reportLoading} onClick={deletePrivateReport}>{t.deleteReport}</button>}</div>
-            {report && <div className="private-report-details"><strong>{report.status}</strong><span>{t.format}: {report.image.format} · {t.dimensions}: {report.image.width} × {report.image.height}px</span><span>{provenanceMessage(report.provenance, t)}</span><span>{t.reportId}: {report.analysis_id}</span><span>Expires: {new Date(report.expires_at).toLocaleString(language === "bn" ? "bn-BD" : "en-US")}</span>{reportToken && <><small>{t.reportSaved}</small><code className="private-token">{reportToken}</code><button className="text-button" onClick={() => navigator.clipboard.writeText(reportToken)}>{t.copyToken}</button><small>{t.reportTokenHint}</small></>}</div>}
+            {report && <div className="private-report-details">
+              <strong>{report.status}</strong>
+              {"image" in report ? <>
+                <span>{t.imageReport}: {report.image.format} · {t.dimensions}: {report.image.width} × {report.image.height}px</span>
+                <span>{provenanceMessage(report.provenance, t)}</span>
+              </> : <>
+                <span>{report.media_type.toUpperCase()} · {report.media.format_name || "—"}</span>
+                <span>{mediaStatusMessage(report.media, t)}</span>
+                <span>{t.mediaDuration}: {report.media.duration_seconds === null ? "—" : formatDuration(report.media.duration_seconds, language)}</span>
+              </>}
+              <span>{t.reportId}: {report.analysis_id}</span>
+              <span>Expires: {new Date(report.expires_at).toLocaleString(language === "bn" ? "bn-BD" : "en-US")}</span>
+              {reportToken && <><small>{t.reportSaved}</small><code className="private-token">{reportToken}</code><button className="text-button" onClick={() => navigator.clipboard.writeText(reportToken)}>{t.copyToken}</button><small>{t.reportTokenHint}</small></>}
+            </div>}
             {reportNotice && <p role="status">{reportNotice}</p>}
           </div>
         </div>
