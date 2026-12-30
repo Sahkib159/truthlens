@@ -45,8 +45,10 @@ def test_audio_probe_uses_pipe_only_and_returns_bounded_fields(monkeypatch):
     assert result["duration_seconds"] == 2.5
     assert result["streams"][0]["sample_rate"] == 44100
     assert result["streams"][0]["channels"] == 2
-    assert "tags" not in str(result)
     assert "Private Person" not in str(result)
+    assert "Private title" not in str(result)
+    assert "secret" not in str(result)
+    assert "tags" not in result["streams"][0]
     command = captured["command"]
     assert command[command.index("-protocol_whitelist") + 1] == "pipe"
     assert command[-1] == "pipe:0"
