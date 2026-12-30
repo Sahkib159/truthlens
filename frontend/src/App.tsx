@@ -206,6 +206,7 @@ export default function App() {
     setResult(null);
     setMediaResult(null);
     setProvenance(null);
+    setMediaProvenance(null);
     setReport(null);
     setReportToken("");
     setReportNotice("");
@@ -236,6 +237,7 @@ export default function App() {
     setError("");
     setResult(null);
     setMediaResult(null);
+    setMediaProvenance(null);
     const body = new FormData();
     body.append("file", file);
     try {
@@ -283,6 +285,26 @@ export default function App() {
         throw new Error(t.unsupported);
       }
       setProvenance(payload as Provenance);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t.error);
+    } finally {
+      setProvenanceLoading(false);
+    }
+  }
+
+  async function inspectMediaProvenance() {
+    if (!file || getMediaKind(file) === "image" || !getMediaKind(file) || provenanceLoading) return;
+    setProvenanceLoading(true);
+    setMediaProvenance(null);
+    setError("");
+    const body = new FormData();
+    body.append("file", file);
+    try {
+      const response = await fetch(API_BASE + "/analyses/media/provenance", { method: "POST", body });
+      const payload: unknown = await response.json();
+      if (!response.ok) throw new Error(t.error);
+      if (typeof payload !== "object" || payload === null || !("status" in payload)) throw new Error(t.unsupported);
+      setMediaProvenance(payload as Provenance);
     } catch (err) {
       setError(err instanceof Error ? err.message : t.error);
     } finally {
@@ -351,6 +373,7 @@ export default function App() {
     setResult(null);
     setMediaResult(null);
     setProvenance(null);
+    setMediaProvenance(null);
     setReport(null); setReportToken(""); setReportNotice("");
     setError("");
     if (inputRef.current) inputRef.current.value = "";
