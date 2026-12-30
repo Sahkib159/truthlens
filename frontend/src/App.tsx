@@ -414,7 +414,7 @@ export default function App() {
           </div>
           {mediaResult ? (
             <div className="result-content" aria-live="polite">
-              <div className="status-line"><span className="status-check">✓</span>{mediaStatusMessage(mediaResult, t)}</div>
+              <div className="status-line"><span className={mediaResult.status === "INSPECTED" ? "status-check" : "status-warning"}>{mediaResult.status === "INSPECTED" ? "✓" : "!"}</span>{mediaStatusMessage(mediaResult, t)}</div>
               <div className="facts-grid">
                 <Fact label={t.format} value={mediaResult.format_name || "—"} />
                 <Fact label={t.mediaDuration} value={mediaResult.duration_seconds === null ? "—" : formatDuration(mediaResult.duration_seconds, language)} />
