@@ -32,6 +32,18 @@ services:
       timeout: 5s
       retries: 10
 
+  cleanup:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql+psycopg://truthlens:${POSTGRES_PASSWORD}@db:5432/truthlens
+    command: ["sh", "-c", "while true; do python -m app.jobs.cleanup_reports; sleep 900; done"]
+    depends_on:
+      api:
+        condition: service_healthy
+
   web:
     build:
       context: ./frontend
