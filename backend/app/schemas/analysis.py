@@ -83,3 +83,28 @@ class MediaInspection(BaseModel):
     sha256: str
     streams: list[MediaStream]
     limitations: list[str]
+
+class MediaReportCreated(BaseModel):
+    analysis_id: str
+    access_token: str
+    status: Literal["REPORT_CREATED"]
+    created_at: datetime
+    expires_at: datetime
+    media_type: Literal["audio", "video"]
+    media: MediaInspection
+    limitations: list[str]
+
+
+class PrivateMediaReport(BaseModel):
+    analysis_id: str
+    status: Literal["REPORT_AVAILABLE"]
+    created_at: datetime
+    expires_at: datetime
+    media_type: Literal["audio", "video"]
+    media: MediaInspection
+    limitations: list[str]
+
+
+class MediaReportDeleted(BaseModel):
+    analysis_id: str
+    status: Literal["DELETED"]
