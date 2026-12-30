@@ -320,7 +320,8 @@ export default function App() {
     if (!reportIdInput.trim() || !reportTokenInput.trim() || reportLoading) return;
     setReportLoading(true); setError(""); setReportNotice("");
     try {
-      const reportPath = reportKind === "media" ? "/analyses/media/reports/" : "/analyses/";\n      const response = await fetch(API_BASE + reportPath + encodeURIComponent(reportIdInput.trim()), { headers: { Authorization: "Bearer " + reportTokenInput.trim() } });
+      const reportPath = reportKind === "media" ? "/analyses/media/reports/" : "/analyses/";
+      const response = await fetch(API_BASE + reportPath + encodeURIComponent(reportIdInput.trim()), { headers: { Authorization: "Bearer " + reportTokenInput.trim() } });
       const payload = await response.json();
       if (!response.ok) throw new Error(t.reportExpired);
       setReport(payload as PrivateReport); setReportToken(reportTokenInput.trim());
@@ -332,7 +333,8 @@ export default function App() {
     if (!report || !reportToken || reportLoading) return;
     setReportLoading(true); setError("");
     try {
-      const reportPath = reportKind === "media" ? "/analyses/media/reports/" : "/analyses/";\n      const response = await fetch(API_BASE + reportPath + encodeURIComponent(report.analysis_id), { method: "DELETE", headers: { Authorization: "Bearer " + reportToken } });
+      const reportPath = reportKind === "media" ? "/analyses/media/reports/" : "/analyses/";
+      const response = await fetch(API_BASE + reportPath + encodeURIComponent(report.analysis_id), { method: "DELETE", headers: { Authorization: "Bearer " + reportToken } });
       if (!response.ok) throw new Error(t.reportExpired);
       setReport(null); setReportToken(""); setReportIdInput(""); setReportTokenInput("");
       setReportNotice(language === "bn" ? "রিপোর্ট মুছে ফেলা হয়েছে।" : "Report deleted.");
