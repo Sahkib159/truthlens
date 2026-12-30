@@ -1,6 +1,6 @@
 # C2PA / Content Credentials inspection
 
-TruthLens uses the official Content Authenticity Initiative Python SDK (c2pa-python) as an **optional** dependency for read-only inspection.
+TruthLens uses the official Content Authenticity Initiative Python SDK (c2pa-python 0.39.2) as an **optional** dependency for read-only inspection. The version is pinned so the native verifier behavior remains reproducible.
 
 ## Enable the optional verifier
 
