@@ -19,6 +19,7 @@
 - FFprobe audio/video technical inspection over stdin with the pipe protocol only
 - Optional CAI C2PA Python SDK
 - Offline AI-image detector evaluation CLI and dataset governance checks; no AI detector model is enabled
+- Candidate review and release gate: docs/AI_IMAGE_DETECTOR_EVALUATION.md
 
 ## Planned before public production
 - Full user accounts and session management (or another reviewed auth provider)
