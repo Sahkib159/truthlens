@@ -23,3 +23,17 @@ class ImageInspection(BaseModel):
     size_bytes: int
     sha256: str
     limitations: list[str]
+
+
+class C2PAInspection(BaseModel):
+    status: Literal[
+        "CREDENTIALS_FOUND",
+        "NO_CREDENTIALS_FOUND",
+        "VERIFIER_UNAVAILABLE",
+        "VERIFICATION_ERROR",
+    ]
+    credential_present: bool | None
+    manifest_count: int
+    validation_state: str | None
+    validation_codes: list[str]
+    limitations: list[str]
