@@ -123,3 +123,5 @@ h1 { max-width: 600px; margin: 18px 0 12px; color: #153b35; font-size: clamp(35p
 .media-file-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 15px; background: #e8f0e8; color: #3e7160; font-size: 27px; }
 .media-stream-card { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; padding: 12px; border: 1px solid #e8ede7; border-radius: 10px; background: #fbfcfa; color: #718078; font-size: 11px; }
 .media-stream-card strong { color: #34534a; font-size: 12px; }
+
+.status-warning { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: #8b6a32; background: #f7f1e5; font-weight: 700; }
