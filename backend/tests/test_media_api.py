@@ -46,3 +46,34 @@ def test_media_inspection_endpoint_rejects_images():
         files={"file": ("image.png", png_header, "image/png")},
     )
     assert response.status_code == 400
+
+def test_media_provenance_endpoint_uses_supported_video_mime(monkeypatch):
+    captured = {}
+
+    def fake_provenance(data, mime_type):
+        captured["mime_type"] = mime_type
+        return {
+            "status": "NO_CREDENTIALS_FOUND",
+            "credential_present": False,
+            "manifest_count": 0,
+            "validation_state": None,
+            "validation_codes": [],
+            "limitations": ["No Content Credentials were found."],
+        }
+
+    monkeypatch.setattr(routes, "inspect_c2pa_bytes", fake_provenance)
+    video = b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 16
+    response = TestClient(app).post(
+        "/api/v1/analyses/media/provenance",
+        files={"file": ("clip.mp4", video, "video/mp4")},
+    )
+    assert response.status_code == 200
+    assert captured["mime_type"] == "video/mp4"
+    assert response.json()["status"] == "NO_CREDENTIALS_FOUND"
+
+
+def test_media_provenance_reports_webm_unsupported():
+    from app.services.c2pa_inspection import inspect_c2pa_bytes
+
+    result = inspect_c2pa_bytes(b"video", "video/webm")
+    assert result["status"] == "UNSUPPORTED_FORMAT"
