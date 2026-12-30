@@ -1,34 +1,30 @@
-# Architecture (proposed)
+# Architecture
 
-## High-level flow
-1. Mobile web client requests an analysis.
-2. API authenticates and authorizes the user, validates the upload, and stores it in private object storage.
-3. API creates an analysis record and queues a job.
-4. Isolated worker extracts safe media properties and invokes independent evidence adapters.
-5. Aggregator preserves evidence classes and conflicts; it does not invent a single confidence score.
-6. API exposes a report only to its owner unless the user explicitly shares it.
+## Current implemented flow
+1. A Bengali-first React client selects an image.
+2. FastAPI validates extension, declared MIME, file signature, byte size and image decoding limits.
+3. Pillow extracts format, dimensions, mode, size and SHA-256 only.
+4. The optional CAI C2PA SDK reads Content Credentials with remote manifest fetching disabled.
+5. On explicit user request, the API stores a private report containing only bounded inspection facts and a provenance summary. The original image bytes are not stored.
+6. The API returns a one-time random bearer token. The token hash is stored; the token is required for report reads and deletion.
+7. Reports expire after 24 hours by default. Expired rows are deleted when accessed or when a new report is created. A scheduled cleanup job is not yet deployed.
 
-## Components
-- React + TypeScript PWA
+## Current components
+- React + TypeScript + Vite mobile-friendly web UI
 - FastAPI API
-- PostgreSQL via SQLModel/Alembic
-- Private S3-compatible object storage
-- Celery + Redis worker queue
-- Sandboxed FFmpeg/OpenCV processing
-- Detector adapters: image, audio, video, C2PA/provenance, watermark, source matcher
+- SQLModel database layer
+- SQLite local default; PostgreSQL URL supported with psycopg
+- Pillow image inspection
+- Optional CAI C2PA Python SDK
 
-## Adapter contract (target)
-Each adapter declares supported media types, implementation/model version, output schema and known limitations. An adapter returns evidence records; it does not decide the overall truth of a claim.
+## Planned before public production
+- Alembic migrations and schema review
+- Full user accounts and session management (or another reviewed auth provider)
+- Scheduled expiry cleanup and backup retention policy
+- Rate limiting, quotas, abuse monitoring and security review
+- Isolated async workers for audio/video parsing
+- Evaluated AI detector adapters and source/context matching
+- Private object storage only if a future feature genuinely needs original files
 
-## Data entities (planned)
-`users`, `analyses`, `media_assets`, `analysis_jobs`, `evidence_records`, `reports`, `user_feedback`, `deletion_events`.
-
-## API (planned)
-- `POST /api/v1/analyses`
-- `GET /api/v1/analyses/{analysis_id}`
-- `GET /api/v1/analyses`
-- `GET /api/v1/reports/{report_id}`
-- `DELETE /api/v1/analyses/{analysis_id}`
-- `POST /api/v1/reports/{report_id}/feedback`
-
-These endpoints are design targets, not currently implemented.
+## Evidence policy
+Provenance, model inference and source/context evidence must remain separate. Do not combine uncalibrated model scores into a universal authenticity percentage. Missing Content Credentials do not mean an asset is fake; valid credentials do not prove the truth of depicted claims.
