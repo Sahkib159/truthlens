@@ -356,7 +356,7 @@ export default function App() {
         </div>
       </section>
 
-      <section className="workspace" aria-label="Image inspection">
+      <section className="workspace" aria-label="Media inspection">
         <div className="upload-panel">
           <div className="section-heading">
             <span className="step-number">01</span>
@@ -367,17 +367,24 @@ export default function App() {
             ref={inputRef}
             className="file-input"
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/jpeg,image/png,image/webp,audio/wav,audio/mpeg,audio/mp4,video/mp4,video/quicktime,video/webm,.wav,.mp3,.m4a,.mp4,.mov,.webm"
             onChange={(event) => chooseFile(event.target.files?.[0] ?? null)}
           />
 
-          {file && preview ? (
+          {file && getMediaKind(file) === "image" && preview ? (
             <div className="preview-wrap">
               <img className="preview-image" src={preview} alt="Selected image preview" />
               <div className="file-caption">
                 <span className="file-name">{file.name}</span>
                 <span>{formatBytes(file.size, language)}</span>
               </div>
+            </div>
+          ) : file ? (
+            <div className="media-file-card">
+              <span className="media-file-icon" aria-hidden="true">{getMediaKind(file) === "audio" ? "♫" : "▶"}</span>
+              <strong>{file.name}</strong>
+              <span>{formatBytes(file.size, language)} · {getMediaKind(file)?.toUpperCase()}</span>
+              <button className="text-button" onClick={() => inputRef.current?.click()}>{t.choose}</button>
             </div>
           ) : (
             <button className="dropzone" onClick={() => inputRef.current?.click()}>
@@ -389,23 +396,36 @@ export default function App() {
 
           <div className="action-row">
             <button className="primary-button" disabled={!file || loading} onClick={inspect}>
-              {loading ? t.inspecting : t.inspect}
+              {loading ? t.inspecting : getMediaKind(file) === "image" ? t.inspect : t.inspectMedia}
               {!loading && <span aria-hidden="true">→</span>}
             </button>
-            {file && <button className="text-button" disabled={provenanceLoading} onClick={inspectProvenance}>{provenanceLoading ? t.provenanceLoading : t.provenanceAction}</button>}
-            {file && <button className="text-button" disabled={reportLoading} onClick={createPrivateReport}>{reportLoading ? t.savingReport : t.saveReport}</button>}
+            {file && getMediaKind(file) === "image" && <button className="text-button" disabled={provenanceLoading} onClick={inspectProvenance}>{provenanceLoading ? t.provenanceLoading : t.provenanceAction}</button>}
+            {file && getMediaKind(file) === "image" && <button className="text-button" disabled={reportLoading} onClick={createPrivateReport}>{reportLoading ? t.savingReport : t.saveReport}</button>}
             {file && <button className="text-button" onClick={reset}>{t.clear}</button>}
           </div>
           {error && <p className="error-message" role="alert">{error}</p>}
-          {!file && !result && <p className="quiet-note">{t.waiting}</p>}
+          {!file && !result && !mediaResult && <p className="quiet-note">{t.waiting}</p>}
         </div>
 
         <div className="result-panel">
           <div className="section-heading">
             <span className="step-number">02</span>
-            <div><h2>{t.result}</h2><p>{result ? t.status : " "}</p></div>
+            <div><h2>{mediaResult ? t.mediaResult : t.result}</h2><p>{result || mediaResult ? t.status : " "}</p></div>
           </div>
-          {result ? (
+          {mediaResult ? (
+            <div className="result-content" aria-live="polite">
+              <div className="status-line"><span className="status-check">✓</span>{mediaStatusMessage(mediaResult, t)}</div>
+              <div className="facts-grid">
+                <Fact label={t.format} value={mediaResult.format_name || "—"} />
+                <Fact label={t.mediaDuration} value={mediaResult.duration_seconds === null ? "—" : formatDuration(mediaResult.duration_seconds, language)} />
+                <Fact label={t.size} value={formatBytes(mediaResult.size_bytes, language)} />
+                <Fact label={t.mediaCodec} value={mediaResult.streams.map((stream) => stream.codec_name || stream.codec_type).join(", ") || "—"} />
+              </div>
+              {mediaResult.streams.map((stream, index) => <div className="media-stream-card" key={index}><strong>{stream.codec_type.toUpperCase()} · {stream.codec_name || "—"}</strong>{stream.width && stream.height && <span>{t.mediaResolution}: {stream.width} × {stream.height}</span>}{stream.sample_rate && <span>{t.mediaSampleRate}: {stream.sample_rate} Hz</span>}{stream.channels && <span>{t.mediaChannels}: {stream.channels}</span>}</div>)}
+              <div className="hash-block"><span className="fact-label">{t.hash}</span><code>{mediaResult.sha256}</code></div>
+              <div className="limitations"><h3>{t.limitations}</h3><ul>{mediaResult.limitations.map((item, index) => <li key={index}>{item}</li>)}</ul></div>
+            </div>
+          ) : result ? (
             <div className="result-content" aria-live="polite">
               <div className="status-line"><span className="status-check">✓</span>{t.status}</div>
               <div className="facts-grid">
@@ -445,7 +465,7 @@ export default function App() {
       <section className="notice-grid">
         <article className="notice-card caution">
           <span className="notice-icon">!</span>
-          <div><h3>{language === "bn" ? "যা এই টুল বলতে পারে না" : "What this tool cannot tell you"}</h3><p>{t.disclaimer}</p></div>
+          <div><h3>{language === "bn" ? "যা এই টুল বলতে পারে না" : "What this tool cannot tell you"}</h3><p>{file && getMediaKind(file) !== "image" ? t.mediaDisclaimer : t.disclaimer}</p></div>
         </article>
         <article className="notice-card privacy">
           <span className="notice-icon">◇</span>
@@ -459,6 +479,22 @@ export default function App() {
       </footer>
     </main>
   );
+}
+
+function formatDuration(seconds: number, language: Language) {
+  const total = Math.max(0, Math.round(seconds));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const remaining = total % 60;
+  const values = hours > 0 ? [hours, minutes, remaining] : [minutes, remaining];
+  return values.map((value) => new Intl.NumberFormat(language === "bn" ? "bn-BD" : "en-US", { minimumIntegerDigits: 2 }).format(value)).join(":");
+}
+
+function mediaStatusMessage(result: MediaInspection, t: typeof copy.bn) {
+  if (result.status === "PROBE_UNAVAILABLE") return t.mediaUnavailable;
+  if (result.status === "PROBE_TIMEOUT") return t.mediaTimeout;
+  if (result.status === "PROBE_ERROR") return t.mediaError;
+  return t.status;
 }
 
 function provenanceMessage(result: Provenance, t: typeof copy.bn) {
