@@ -48,7 +48,7 @@ def create_analysis() -> AnalysisAccepted:
     """Placeholder for non-image analysis; no audio/video model runs yet."""
     return AnalysisAccepted(
         status="NOT_IMPLEMENTED",
-        message="Use POST /analyses/image/report for a private image inspection report.",
+        message="Use POST /analyses/image/report or /analyses/media/report for a private metadata-only report.",
     )
 
 
