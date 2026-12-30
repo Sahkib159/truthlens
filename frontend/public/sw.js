@@ -48,7 +48,8 @@ self.addEventListener("fetch", (event) => {
   if (
     url.pathname.startsWith("/assets/") ||
     url.pathname === "/manifest.webmanifest" ||
-    url.pathname === "/icon.svg" ||\n    url.pathname.startsWith("/icons/")
+    url.pathname === "/icon.svg" ||
+    url.pathname.startsWith("/icons/")
   ) {
     event.respondWith(
       caches.match(request).then((cached) => {
