@@ -97,6 +97,18 @@ def _auc(records: list[dict[str, Any]]) -> float | None:
     ) / (positives * negatives)
 
 
+def _wilson_interval(successes: int, trials: int, *, z: float = 1.96) -> list[float] | None:
+    if trials == 0:
+        return None
+    proportion = successes / trials
+    denominator = 1.0 + z * z / trials
+    center = (proportion + z * z / (2.0 * trials)) / denominator
+    margin = z * math.sqrt(
+        proportion * (1.0 - proportion) / trials + z * z / (4.0 * trials * trials)
+    ) / denominator
+    return [max(0.0, center - margin), min(1.0, center + margin)]
+
+
 def compute_metrics(
     records: list[dict[str, Any]],
     *,
@@ -171,7 +183,9 @@ def compute_metrics(
         "recall": recall,
         "specificity": specificity,
         "false_positive_rate": fpr,
+        "false_positive_rate_95ci": _wilson_interval(fp, negatives),
         "false_negative_rate": fnr,
+        "recall_95ci": _wilson_interval(tp, positives),
         "roc_auc": _auc(records),
         "brier_score": brier_sum / total,
         "expected_calibration_error": ece,
