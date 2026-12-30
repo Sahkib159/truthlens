@@ -32,6 +32,7 @@ class C2PAInspection(BaseModel):
         "NO_CREDENTIALS_FOUND",
         "VERIFIER_UNAVAILABLE",
         "VERIFICATION_ERROR",
+        "UNSUPPORTED_FORMAT",
     ]
     credential_present: bool | None
     manifest_count: int
@@ -102,6 +103,7 @@ class PrivateMediaReport(BaseModel):
     expires_at: datetime
     media_type: Literal["audio", "video"]
     media: MediaInspection
+    provenance: C2PAInspection | None
     limitations: list[str]
 
 
