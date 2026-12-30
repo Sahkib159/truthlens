@@ -111,7 +111,7 @@ export default function App() {
   const [preview, setPreview] = useState("");
   const [result, setResult] = useState<Inspection | null>(null);
   const [provenance, setProvenance] = useState<Provenance | null>(null);
-  const [provenanceLoading, setProvenanceLoading] = useState(false);\n  const [provenance, setProvenance] = useState<Provenance | null>(null);\n  const [provenanceLoading, setProvenanceLoading] = useState(false);
+  const [provenanceLoading, setProvenanceLoading] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -332,6 +332,16 @@ export default function App() {
   );
 }
 
-function provenanceMessage(result: Provenance, t: typeof copy.bn) {\n  if (result.status === "NO_CREDENTIALS_FOUND") return t.provenanceNone;\n  if (result.status === "VERIFIER_UNAVAILABLE") return t.provenanceUnavailable;\n  if (result.status === "VERIFICATION_ERROR") return t.provenanceError;\n  if (result.validation_state === "Trusted") return t.stateTrusted;\n  if (result.validation_state === "Valid") return t.stateValid;\n  if (result.validation_state === "Invalid") return t.stateInvalid;\n  return t.provenanceFound;\n}\n\nfunction Fact({ label, value }: { label: string; value: string }) {
+function provenanceMessage(result: Provenance, t: typeof copy.bn) {
+  if (result.status === "NO_CREDENTIALS_FOUND") return t.provenanceNone;
+  if (result.status === "VERIFIER_UNAVAILABLE") return t.provenanceUnavailable;
+  if (result.status === "VERIFICATION_ERROR") return t.provenanceError;
+  if (result.validation_state === "Trusted") return t.stateTrusted;
+  if (result.validation_state === "Valid") return t.stateValid;
+  if (result.validation_state === "Invalid") return t.stateInvalid;
+  return t.provenanceFound;
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
   return <div className="fact-card"><span className="fact-label">{label}</span><strong>{value}</strong></div>;
 }
