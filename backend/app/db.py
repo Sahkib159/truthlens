@@ -3,6 +3,8 @@ from collections.abc import Generator
 
 from sqlmodel import Session, SQLModel, create_engine
 
+from app.models.report import StoredReport  # noqa: F401 - register table metadata
+
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./truthlens.db")
 _engine_kwargs = {"pool_pre_ping": True}
 if DATABASE_URL.startswith("sqlite"):
