@@ -1,10 +1,25 @@
-const CACHE_NAME = "truthlens-shell-v1";
-const PRECACHE_URLS = ["/", "/manifest.webmanifest", "/icon.svg", "/icons/icon-192.png", "/icons/icon-512.png"];
+const CACHE_NAME = "truthlens-shell-v2";
+const STATIC_URLS = [
+  "/manifest.webmanifest",
+  "/icon.svg",
+  "/icons/icon-192.png",
+  "/icons/icon-512.png",
+];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS)),
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const shellResponse = await fetch("/");
+    if (!shellResponse.ok) throw new Error("Unable to cache TruthLens app shell.");
+    const html = await shellResponse.clone().text();
+    await cache.put("/", shellResponse);
+
+    // Precache only Vite-built same-origin assets referenced by index.html.
+    const assetPaths = [...html.matchAll(/(?:src|href)="([^"]+\/assets\/[^"]+)"/g)]
+      .map((match) => match[1])
+      .filter((path) => path.startsWith("/assets/"));
+    await cache.addAll([...STATIC_URLS, ...assetPaths]);
+  })());
   self.skipWaiting();
 });
 
