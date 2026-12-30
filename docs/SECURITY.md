@@ -18,3 +18,10 @@
 - Test malicious files, parser failures, cross-user access, oversized uploads and deletion behavior.
 
 No object storage is configured and no original-media retention/deletion guarantee is claimed.
+
+## Audio/video parser controls
+
+- FFprobe receives the uploaded bytes through stdin only; its protocol whitelist is restricted to pipe and its demuxer whitelist is restricted to supported audio/video containers.
+- Probe timeout is 12 seconds; probe/analyze sizes and returned stream summaries are bounded. FFprobe stderr and container tags are not returned or logged.
+- The API does not create temporary media files for FFprobe and does not persist original audio/video uploads.
+- FFprobe still parses untrusted media inside the API container. Before public production, move parsing to a separately isolated, resource-limited worker with OS/container sandboxing and vulnerability monitoring.
