@@ -5,7 +5,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1
 
 WORKDIR /app
-COPY requirements.txt .
+COPY requirements.txt requirements-c2pa.txt .
 RUN pip install --no-cache-dir -r requirements.txt -r requirements-c2pa.txt \
     && groupadd --system app && useradd --system --gid app --home-dir /app app
 COPY alembic.ini .
