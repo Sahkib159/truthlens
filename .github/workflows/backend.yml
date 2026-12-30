@@ -26,3 +26,6 @@ jobs:
 
       - name: Validate Docker Compose configuration
         run: POSTGRES_PASSWORD=test-local-only docker compose -f ../docker-compose.yml config --quiet
+
+      - name: Build API container image
+        run: docker build -t truthlens-api:test .
