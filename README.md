@@ -16,62 +16,63 @@
 TruthLens is an early MVP, not a production authenticity detector.
 - **Web UI:** Bengali-first responsive React interface for selecting an image and viewing inspection results.
 - **Image inspection:** returns file format, dimensions, color mode, size and SHA-256 fingerprint.
-- **C2PA provenance:** optional read-only Content Credentials summary; install `backend/requirements-c2pa.txt` to enable it.
-- **Upload intake:** validates supported media type and bounded file size in memory.
+- **C2PA provenance:** optional read-only Content Credentials summary; install backend/requirements-c2pa.txt to enable it.
 - **Private image reports:** on explicit request, saves only image facts and a bounded C2PA summary; original image bytes are never stored. Reports require a one-time bearer token and expire after 24 hours by default.
 - **Container stack:** Dockerfiles, Nginx same-origin API proxy, PostgreSQL Compose setup, Alembic migration and a 15-minute report-expiry cleanup service are included for local/private staging; no public deployment is configured.
-- **Abuse control:** Nginx applies a first-layer per-IP API rate limit (30 requests/minute, burst 15).
-- **Not implemented:** AI-image/deepfake detection, audio/video analysis, full user accounts, production TLS/hosting and production security review.
+- **API abuse control:** Nginx first-layer per-IP limit (30 requests/minute, burst 15).
+- **AI detector evaluation:** offline dataset governance and metrics CLI are included, but no AI detector model or user-facing AI verdict is enabled.
+- **Not implemented:** AI-image/deepfake inference, audio/video analysis, full user accounts, production TLS/hosting and production security review.
 
-The current image inspection reports deterministic file properties only. It cannot determine whether an image is AI-generated, manipulated, or truthful.
+The current image inspection reports deterministic file properties and optional provenance evidence only. It cannot determine whether an image is AI-generated, manipulated, or truthful.
 
 ## Stack
 - Frontend: React, TypeScript, Vite
 - API: Python, FastAPI, Pydantic, SQLModel
 - Image properties: Pillow
-- Database: SQLite by default; PostgreSQL via `DATABASE_URL`. Alembic migrations are required before production.
+- Database: SQLite by default; PostgreSQL via DATABASE_URL; Alembic migrations
 
 ## Docker Compose (local/private staging)
 
-Copy `.env.example` to `.env`, replace `POSTGRES_PASSWORD` with a strong local password, then run:
+Copy .env.example to .env, replace POSTGRES_PASSWORD with a strong local password, then run:
 
-```bash
+~~~bash
 docker compose up --build -d
-```
+~~~
 
-Open http://localhost:8080. See [deployment guide](docs/DEPLOYMENT.md). This is not a public deployment.
+Open http://localhost:8080. See docs/DEPLOYMENT.md. This is not a public deployment.
 
 ## Local development
 
 ### Backend
-```bash
+~~~bash
 cd backend
 python -m venv .venv
-# Windows: .venv\\Scripts\\activate
+# Windows: .venv\Scripts\activate
 # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 alembic upgrade head
 uvicorn app.main:app --reload
-```
+~~~
 
 ### Frontend
-```bash
+~~~bash
 cd frontend
 npm install
 cp .env.example .env.local
 npm run dev
-```
+~~~
 
-Open http://localhost:5173. The frontend defaults to `http://localhost:8000/api/v1`; set `VITE_API_BASE_URL` to override it.
+Open http://localhost:5173. The frontend defaults to http://localhost:8000/api/v1; set VITE_API_BASE_URL to override it.
 
 ## Documentation
-- [Product requirements](docs/PRD.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Security and privacy](docs/SECURITY.md)
-- [Validation plan](docs/VALIDATION.md)
-- [Frontend setup and limitations](frontend/README.md)
-- [C2PA setup and interpretation](docs/C2PA.md)
-- [Docker Compose deployment guide](docs/DEPLOYMENT.md)
+- Product requirements: docs/PRD.md
+- Architecture: docs/ARCHITECTURE.md
+- Security and privacy: docs/SECURITY.md
+- Validation plan: docs/VALIDATION.md
+- Frontend setup and limitations: frontend/README.md
+- C2PA setup and interpretation: docs/C2PA.md
+- Docker Compose deployment guide: docs/DEPLOYMENT.md
+- AI detector evaluation workflow: benchmark/README.md
 
 ## Development workflow
 Issue → branch → implementation and tests → pull request → review → merge.
