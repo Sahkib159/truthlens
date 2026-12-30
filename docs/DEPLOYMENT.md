@@ -5,7 +5,7 @@ This repository includes a Docker Compose stack for a reproducible local or priv
 ## Requirements
 
 - Docker Engine with the Compose plugin.
-- A strong local password for PostgreSQL.
+- A strong local password for PostgreSQL. Use letters and numbers for the local Compose password unless you URL-encode special characters.
 
 ## Start
 
@@ -22,7 +22,7 @@ docker compose up --build -d
 docker compose ps
 ~~~
 
-Open http://localhost:8080. Nginx serves the React app and proxies /api to FastAPI on the same origin. The API container waits for PostgreSQL, runs Alembic migrations, then starts FastAPI.
+Open http://localhost:8080. Nginx serves the React app and proxies /api to FastAPI on the same origin. The API container waits for PostgreSQL, runs Alembic migrations, then starts FastAPI. The Compose password is passed into the database URL; URL-encode reserved characters if you use them.
 
 ## Useful commands
 
