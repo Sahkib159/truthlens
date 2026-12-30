@@ -4,7 +4,7 @@
 - Enforce byte-size, duration, pixel-count, frame-count and decompression limits.
 - Run media parsers and FFmpeg in isolated, resource-limited workers with no unnecessary network access.
 - Never persist original uploaded media in the current private-report workflow.
-- Persist only bounded image facts and C2PA status summaries; do not store EXIF/GPS, raw manifests, access tokens or source media bytes.
+- Persist only bounded image facts/C2PA status summaries or audio/video technical stream facts; do not store EXIF/GPS, raw manifests, access tokens or source media bytes.
 - Private reports use random 256-bit bearer tokens. Only a SHA-256 hash is stored; the token is returned once and required for report reads/deletes.
 - Report IDs are not authorization. Invalid tokens and missing reports return the same 404 response.
 - Reports expire after 24 hours by default (configurable from 1–168 hours). The Docker Compose cleanup service runs every 15 minutes and removes expired rows. Other deployment environments must run the same cleanup command on a monitored schedule.
