@@ -49,4 +49,4 @@ docker compose down -v
 
 ## Production checklist
 
-Before public use, add TLS/domain configuration, managed secret storage, database backups and restore drills, scheduled expired-report cleanup, rate limiting, account-based authentication, monitoring/alerts, vulnerability scanning, resource quotas, and a security/privacy review. The current bearer-token report workflow is an MVP access capability, not a complete account system.
+Before public use, add TLS/domain configuration, managed secret storage, database backups and restore drills, a monitored 15-minute expired-report cleanup service, distributed edge rate limiting, account-based authentication, monitoring/alerts, vulnerability scanning, resource quotas, and a security/privacy review. The current bearer-token report workflow is an MVP access capability, not a complete account system.
