@@ -14,7 +14,7 @@
 
 ## Current status
 TruthLens is an early MVP, not a production authenticity detector.
-- **Web UI:** Bengali-first responsive React interface for selecting an image and viewing inspection results.
+- **Web UI:** Bengali-first responsive React interface for selecting an image, audio file or video and viewing technical inspection results.
 - **Image inspection:** returns file format, dimensions, color mode, size and SHA-256 fingerprint.
 - **C2PA provenance:** optional read-only Content Credentials summary; install backend/requirements-c2pa.txt to enable it.
 - **Private image reports:** on explicit request, saves only image facts and a bounded C2PA summary; original image bytes are never stored. Reports require a one-time bearer token and expire after 24 hours by default.
@@ -51,6 +51,7 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate
 # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
+# Install FFmpeg/FFprobe and ensure ffprobe is on PATH for audio/video checks.
 alembic upgrade head
 uvicorn app.main:app --reload
 ~~~
