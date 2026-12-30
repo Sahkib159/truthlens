@@ -14,6 +14,8 @@
 - FastAPI API
 - SQLModel database layer
 - SQLite local default; PostgreSQL URL supported with psycopg
+- Alembic migration for the private report table
+- Docker Compose, non-root API image, static Nginx frontend and same-origin API proxy
 - Pillow image inspection
 - Optional CAI C2PA Python SDK
 

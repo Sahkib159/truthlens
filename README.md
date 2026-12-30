@@ -19,7 +19,8 @@ TruthLens is an early MVP, not a production authenticity detector.
 - **C2PA provenance:** optional read-only Content Credentials summary; install `backend/requirements-c2pa.txt` to enable it.
 - **Upload intake:** validates supported media type and bounded file size in memory.
 - **Private image reports:** on explicit request, saves only image facts and a bounded C2PA summary; original image bytes are never stored. Reports require a one-time bearer token and expire after 24 hours by default.
-- **Not implemented:** AI-image/deepfake detection, audio/video analysis, full user accounts, scheduled expiry cleanup, deployment and production security review.
+- **Container stack:** Dockerfiles, Nginx same-origin API proxy, PostgreSQL Compose setup and Alembic migration are included for local/private staging; no public deployment is configured.
+- **Not implemented:** AI-image/deepfake detection, audio/video analysis, full user accounts, scheduled expiry cleanup, production TLS/hosting and production security review.
 
 The current image inspection reports deterministic file properties only. It cannot determine whether an image is AI-generated, manipulated, or truthful.
 
@@ -28,6 +29,16 @@ The current image inspection reports deterministic file properties only. It cann
 - API: Python, FastAPI, Pydantic, SQLModel
 - Image properties: Pillow
 - Database: SQLite by default; PostgreSQL via `DATABASE_URL`. Alembic migrations are required before production.
+
+## Docker Compose (local/private staging)
+
+Copy `.env.example` to `.env`, replace `POSTGRES_PASSWORD` with a strong local password, then run:
+
+```bash
+docker compose up --build -d
+```
+
+Open http://localhost:8080. See [deployment guide](docs/DEPLOYMENT.md). This is not a public deployment.
 
 ## Local development
 
@@ -38,6 +49,7 @@ python -m venv .venv
 # Windows: .venv\\Scripts\\activate
 # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
+alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
@@ -58,6 +70,7 @@ Open http://localhost:5173. The frontend defaults to `http://localhost:8000/api/
 - [Validation plan](docs/VALIDATION.md)
 - [Frontend setup and limitations](frontend/README.md)
 - [C2PA setup and interpretation](docs/C2PA.md)
+- [Docker Compose deployment guide](docs/DEPLOYMENT.md)
 
 ## Development workflow
 Issue → branch → implementation and tests → pull request → review → merge.
