@@ -65,7 +65,7 @@ const copy = {
   bn: {
     eyebrow: "পরিবারের জন্য সহজ মিডিয়া যাচাই",
     title: "দেখুন। বুঝুন। তারপর শেয়ার করুন।",
-    intro: "কোনো ছবি নিয়ে সন্দেহ হলে, আগে ছবিটির কিছু নির্ভরযোগ্য ফাইল-তথ্য পরীক্ষা করুন।",
+    intro: "কোনো ছবি, অডিও বা ভিডিও নিয়ে সন্দেহ হলে, আগে তার কিছু নির্ভরযোগ্য কারিগরি তথ্য পরীক্ষা করুন।",
     uploadTitle: "ছবি, অডিও বা ভিডিও নির্বাচন করুন",
     uploadHint: "JPG/PNG/WebP · ১০ MB · WAV/MP3/M4A · ২০ MB · MP4/MOV/WebM · ৫০ MB",
     choose: "মিডিয়া নির্বাচন করুন",
@@ -113,7 +113,7 @@ const copy = {
   en: {
     eyebrow: "Simple media checks for families",
     title: "Look closer. Understand. Then share.",
-    intro: "If an image seems suspicious, start by checking a few reliable file properties.",
+    intro: "If an image, audio clip or video seems suspicious, start by checking a few technical file properties.",
     uploadTitle: "Choose an image, audio or video file",
     uploadHint: "JPG/PNG/WebP · 10 MB · WAV/MP3/M4A · 20 MB · MP4/MOV/WebM · 50 MB",
     choose: "Choose media",
