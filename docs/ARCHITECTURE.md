@@ -7,7 +7,7 @@
 4. The optional CAI C2PA SDK reads Content Credentials with remote manifest fetching disabled.
 5. On explicit user request, the API stores a private report containing only bounded inspection facts and a provenance summary. The original image bytes are not stored.
 6. The API returns a one-time random bearer token. The token hash is stored; the token is required for report reads and deletion.
-7. Reports expire after 24 hours by default. Expired rows are deleted when accessed or when a new report is created. A scheduled cleanup job is not yet deployed.
+7. Reports expire after 24 hours by default. The Docker Compose cleanup service deletes expired rows every 15 minutes; other deployments must schedule and monitor the same cleanup command.
 
 ## Current components
 - React + TypeScript + Vite mobile-friendly web UI
