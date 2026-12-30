@@ -6,7 +6,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 COPY requirements.txt requirements-c2pa.txt .
-RUN pip install --no-cache-dir -r requirements.txt -r requirements-c2pa.txt \
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip install --no-cache-dir -r requirements.txt -r requirements-c2pa.txt \
+    && ffprobe -version \
     && groupadd --system app && useradd --system --gid app --home-dir /app app
 COPY alembic.ini .
 COPY migrations ./migrations
