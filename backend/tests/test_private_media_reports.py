@@ -26,6 +26,18 @@ def client(tmp_path, monkeypatch):
     app.dependency_overrides[get_session] = override_session
     monkeypatch.setattr(
         routes,
+        "inspect_c2pa_bytes",
+        lambda _data, _mime: {
+            "status": "NO_CREDENTIALS_FOUND",
+            "credential_present": False,
+            "manifest_count": 0,
+            "validation_state": None,
+            "validation_codes": [],
+            "limitations": ["No Content Credentials were found."],
+        },
+    )
+    monkeypatch.setattr(
+        routes,
         "probe_media_bytes",
         lambda data, filename, media_type: {
             "status": "INSPECTED",
