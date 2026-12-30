@@ -35,7 +35,7 @@ def inspect_c2pa_bytes(data: bytes, mime_type: str) -> dict[str, Any]:
 
     try:
         c2pa = importlib.import_module("c2pa")
-    except (ImportError, OSError):
+    except Exception:
         return {
             "status": "VERIFIER_UNAVAILABLE",
             "credential_present": None,
@@ -60,7 +60,6 @@ def inspect_c2pa_bytes(data: bytes, mime_type: str) -> dict[str, Any]:
         manifests = manifest_store.get("manifests", {})
         if not isinstance(manifests, dict):
             manifests = {}
-        active_manifest = manifest_store.get("active_manifest")
         validation_state = manifest_store.get("validation_state")
         if not isinstance(validation_state, str):
             validation_state = None
