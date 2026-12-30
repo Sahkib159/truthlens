@@ -75,6 +75,7 @@ Open http://localhost:5173. The frontend defaults to http://localhost:8000/api/v
 - C2PA setup and interpretation: docs/C2PA.md
 - Docker Compose deployment guide: docs/DEPLOYMENT.md
 - AI detector evaluation workflow: benchmark/README.md
+- AI-image model candidate review and release gate: docs/AI_IMAGE_DETECTOR_EVALUATION.md
 
 ## Development workflow
 Issue → branch → implementation and tests → pull request → review → merge.
